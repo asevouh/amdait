@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">أمضيت</string>
+
+    <string name="channel_normal">تذكيرات بصوت</string>
+    <string name="channel_silent">تذكيرات صامتة</string>
+
+    <plurals name="notification_remaining">
+        <item quantity="zero">لا مهام لليوم</item>
+        <item quantity="one">بقيت مهمة اليوم</item>
+        <item quantity="two">بقي %1$s من مهمتَي اليوم</item>
+        <item quantity="few">بقي %1$s من %2$s مهام اليوم</item>
+        <item quantity="many">بقي %1$s من %2$s مهمة اليوم</item>
+        <item quantity="other">بقي %1$s من %2$s مهمة اليوم</item>
+    </plurals>
+    <plurals name="notification_more">
+        <item quantity="zero">و%1$s أخرى</item>
+        <item quantity="one">ومهمة أخرى</item>
+        <item quantity="two">ومهمتان أخريان</item>
+        <item quantity="few">و%1$s أخرى</item>
+        <item quantity="many">و%1$s أخرى</item>
+        <item quantity="other">و%1$s أخرى</item>
+    </plurals>
+    <string name="notification_all_done">أتممت مهام اليوم</string>
+    <string name="notification_due_title">مواعيد قريبة</string>
+    <string name="notification_due_line">%1$s · %2$s</string>
+    <string name="notification_action">✓ %1$s</string>
+    <string name="list_separator">"، "</string>
+
+    <string name="due_overdue">متأخرة</string>
+    <string name="due_today">اليوم</string>
+    <string name="due_tomorrow">غدًا</string>
+    <plurals name="due_in_days">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">غدًا</item>
+        <item quantity="two">بعد يومين</item>
+        <item quantity="few">بعد %1$s أيام</item>
+        <item quantity="many">بعد %1$s يومًا</item>
+        <item quantity="other">بعد %1$s يوم</item>
+    </plurals>
+
+    <string name="widget_label">مهام اليوم</string>
+    <string name="widget_description">مهامك لليوم، مع تسجيل الإنجاز من الشاشة الرئيسية.</string>
+    <string name="widget_complete">إتمام: %1$s</string>
+    <string name="widget_undo">تراجع عن آخر إنجاز</string>
+    <string name="widget_next">المهمة التالية</string>
+    <string name="widget_all_done">أنجزت كل مهام اليوم</string>
+    <string name="widget_nothing_today">لا مهام لليوم</string>
+    <string name="widget_open_app">افتح التطبيق للبدء</string>
+
+    <string name="config_title">ما الذي يظهر في الأداة؟</string>
+    <string name="config_essential">المهام اليومية الدائمة</string>
+    <string name="config_flexible">المهام اليومية المرنة</string>
+    <string name="config_one_time">المهام المسندة</string>
+    <string name="config_goal">الأهداف طويلة المدى</string>
+    <string name="config_save">حفظ</string>
+
+    <string name="preview_first">قراءة ورد اليوم</string>
+    <string name="preview_second">المشي نصف ساعة</string>
+    <string name="preview_count">1/3</string>
+</resources>
