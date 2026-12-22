@@ -216,10 +216,6 @@ open class TasksWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(
                 R.id.widget_check, if (task == null) View.GONE else View.VISIBLE,
             )
-            val icon = task?.takeUnless { spec.narrow || undo }
-                ?.let { icons.bitmap(it, rowIconPx(context)) }
-            views.setViewVisibility(R.id.widget_icon, if (icon == null) View.GONE else View.VISIBLE)
-            icon?.let { views.setImageViewBitmap(R.id.widget_icon, it) }
             if (task != null && snapshot != null) {
                 views.setImageViewResource(R.id.widget_check, checkIcon(task.kind))
                 views.setContentDescription(
