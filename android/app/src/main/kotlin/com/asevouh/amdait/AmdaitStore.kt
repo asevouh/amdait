@@ -53,6 +53,8 @@ class Settings(private val values: Map<String, String>) {
     val dueMinutes get() = minutes("due_minutes", 9 * 60)
     val sortOneTimeByDue get() = values["sort_one_time_by_due"] != "0"
 
+    val completedDisplay get() = values["completed_display"] ?: "bottom"
+
     val snoozeMinutes get() = values["snooze_minutes"]?.toIntOrNull()?.takeIf { it in 5..720 } ?: 60
 
     private fun minutes(key: String, fallback: Int): Int =
@@ -249,6 +251,34 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
             else -> emptyList()
         }
         CompletionResult(taskId, kind, day, now, newlyDone)
+    }
+
+    /** Marks a task as not done on [today], as unticking it in the app does. */
+    fun reopen(taskId: Long, today: LocalDate): Boolean = transaction {
+        val day = today.toEpochDay()
+        val kind = query("SELECT kind FROM tasks WHERE id = ? AND deleted_at IS NULL", taskId) {
+            TaskKind.of(it.getString(0))
+        }.firstOrNull() ?: return@transaction false
+        val changed = if (kind == TaskKind.ONE_TIME) {
+            update(
+                "UPDATE tasks SET completed_at = NULL WHERE id = ? AND completed_at IS NOT NULL",
+                taskId,
+            )
+        } else {
+            update("DELETE FROM completions WHERE task_id = ? AND day = ?", taskId, day)
+        }
+        if (changed == 0) return@transaction false
+        if (kind == TaskKind.ONE_TIME) {
+            update("UPDATE subtasks SET is_done = 0 WHERE task_id = ? AND deleted_at IS NULL", taskId)
+        } else if (kind.isDaily) {
+            update(
+                """
+                DELETE FROM subtask_completions WHERE day = ? AND subtask_id IN
+                (SELECT id FROM subtasks WHERE task_id = ? AND deleted_at IS NULL)""",
+                day, taskId,
+            )
+        }
+        true
     }
 
     /** Does nothing if the completion was since removed or replaced. */

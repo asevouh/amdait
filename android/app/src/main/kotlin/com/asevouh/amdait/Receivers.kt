@@ -20,7 +20,12 @@ class ActionReceiver : BroadcastReceiver() {
         )
         SyncCoordinator.requestFrom(this, context) { app ->
             val changed = when (action) {
-                ACTION_COMPLETE -> complete(app, taskId, day, widgetId)
+                // The rows of a widget share one intent template and hence one action.
+                ACTION_COMPLETE -> if (intent.getBooleanExtra(EXTRA_REOPEN, false)) {
+                    reopen(app, taskId, day)
+                } else {
+                    complete(app, taskId, day, widgetId)
+                }
                 ACTION_UNDO -> undo(app, widgetId)
                 ACTION_UNDO_NOTIFICATION -> undoNotification(app, taskId)
                 ACTION_SNOOZE -> {
@@ -51,6 +56,17 @@ class ActionReceiver : BroadcastReceiver() {
         } else {
             state.undo = NativeState.Undo(result, widgetId, now)
         }
+        return true
+    }
+
+    private fun reopen(context: Context, taskId: Long, day: Long): Boolean {
+        val today = LocalDate.now()
+        if (day != today.toEpochDay()) return false
+        if (AmdaitStore.use(context) { it.reopen(taskId, today) } != true) return false
+        val state = NativeState(context)
+        // There is nothing left that these could take back.
+        if (state.undo?.result?.taskId == taskId) state.undo = null
+        state.undos = state.undos - taskId
         return true
     }
 
@@ -88,6 +104,7 @@ class ActionReceiver : BroadcastReceiver() {
         private const val UNDO_NOTICE_MILLIS = 6_000L
         const val EXTRA_TASK_ID = "task_id"
         const val EXTRA_DAY = "day"
+        const val EXTRA_REOPEN = "reopen"
         const val EXTRA_WIDGET_ID = "widget_id"
 
         /** The data URI makes pending intents of different targets distinct. */

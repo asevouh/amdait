@@ -101,6 +101,13 @@ open class TasksWidgetProvider : AppWidgetProvider() {
             TaskKind.GOAL -> R.drawable.ic_check_goal
         }
 
+        fun doneIcon(kind: TaskKind) = when (kind) {
+            TaskKind.ESSENTIAL -> R.drawable.ic_done_essential
+            TaskKind.FLEXIBLE -> R.drawable.ic_done_flexible
+            TaskKind.ONE_TIME -> R.drawable.ic_done_one_time
+            TaskKind.GOAL -> R.drawable.ic_done_goal
+        }
+
         /** Row icons stay small: all rows share the 1 MB limit of a binder transaction. */
         fun rowIconPx(context: Context) =
             (24 * context.resources.displayMetrics.density).toInt().coerceAtMost(48)
@@ -153,7 +160,15 @@ open class TasksWidgetProvider : AppWidgetProvider() {
             )
             views.setProgressBar(R.id.widget_progress, maxOf(total, 1), content?.done ?: 0, false)
 
-            val empty = emptyText()
+            // With every task done the list still shows them, so the title says it.
+            val empty = emptyText().takeIf { content?.rows.isNullOrEmpty() }
+            val allDone = content?.allDone == true && empty == null && !spec.narrow
+            views.setTextViewText(
+                R.id.widget_heading,
+                context.arabic().getString(
+                    if (allDone) R.string.widget_all_done else R.string.widget_label,
+                ),
+            )
             views.setViewVisibility(R.id.widget_list, if (empty == null) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_empty, if (empty == null) View.GONE else View.VISIBLE)
             views.setTextViewText(R.id.widget_empty, empty.orEmpty())
@@ -169,7 +184,7 @@ open class TasksWidgetProvider : AppWidgetProvider() {
                 if (snapshot != null) {
                     val today = snapshot.today.toEpochDay()
                     // The rows travel in one binder transaction, so their number is bounded.
-                    content?.remaining.orEmpty().take(MAX_ROWS).forEach {
+                    content?.rows.orEmpty().take(MAX_ROWS).forEach {
                         items.addItem(it.id, taskRow(context, it, today, spec.narrow, icons))
                     }
                 }

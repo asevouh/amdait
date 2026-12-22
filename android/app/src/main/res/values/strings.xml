@@ -49,6 +49,7 @@
     <string name="widget_medium_label">مهام اليوم (مربعة)</string>
     <string name="widget_medium_description">قائمة صغيرة بمهام اليوم.</string>
     <string name="widget_complete">إتمام: %1$s</string>
+    <string name="widget_reopen">إلغاء إتمام: %1$s</string>
     <string name="widget_undo">تراجع عن آخر إنجاز</string>
     <string name="widget_next">المهمة التالية</string>
     <string name="widget_all_done">أنجزت كل مهام اليوم</string>

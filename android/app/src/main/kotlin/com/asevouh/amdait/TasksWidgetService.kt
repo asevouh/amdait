@@ -7,7 +7,7 @@ import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 
-/** One row of the task list; its check button completes the task. */
+/** One row of the task list; its check button completes or reopens the task. */
 fun taskRow(
     context: Context,
     task: TaskItem,
@@ -18,11 +18,27 @@ fun taskRow(
     val row = RemoteViews(context.packageName, R.layout.widget_row)
     val texts = context.arabic()
 
-    row.setImageViewResource(R.id.row_check, TasksWidgetProvider.checkIcon(task.kind))
+    // Rows are recycled, so every property is set for both states.
+    val done = task.doneToday
+    row.setInt(
+        R.id.row,
+        "setBackgroundResource",
+        if (done) R.drawable.widget_row_done_background else R.drawable.widget_row_background,
+    )
+    row.setImageViewResource(
+        R.id.row_check,
+        if (done) TasksWidgetProvider.doneIcon(task.kind) else TasksWidgetProvider.checkIcon(task.kind),
+    )
     row.setContentDescription(
-        R.id.row_check, texts.getString(R.string.widget_complete, task.title),
+        R.id.row_check,
+        texts.getString(if (done) R.string.widget_reopen else R.string.widget_complete, task.title),
     )
     row.setTextViewText(R.id.row_title, task.title)
+    row.setTextColor(
+        R.id.row_title,
+        context.getColor(if (done) R.color.text_secondary else R.color.text_primary),
+    )
+    row.setInt(R.id.row_icon, "setImageAlpha", if (done) 128 else 255)
 
     val icon = if (narrow) {
         null
@@ -38,7 +54,7 @@ fun taskRow(
         R.id.row_subtasks, if (!narrow && task.totalSubtasks > 0) View.VISIBLE else View.GONE,
     )
 
-    val due = task.dueDay.takeIf { !narrow && task.kind == TaskKind.ONE_TIME }
+    val due = task.dueDay.takeIf { !narrow && !done && task.kind == TaskKind.ONE_TIME }
     row.setViewVisibility(R.id.row_due, if (due == null) View.GONE else View.VISIBLE)
     if (due != null) {
         row.setTextViewText(R.id.row_due, texts.dueLabel(due, today))
@@ -54,7 +70,8 @@ fun taskRow(
         R.id.row_check,
         Intent()
             .putExtra(ActionReceiver.EXTRA_TASK_ID, task.id)
-            .putExtra(ActionReceiver.EXTRA_DAY, today),
+            .putExtra(ActionReceiver.EXTRA_DAY, today)
+            .putExtra(ActionReceiver.EXTRA_REOPEN, done),
     )
     return row
 }
@@ -82,7 +99,7 @@ private class TaskRows(private val context: Context, private val widgetId: Int) 
     override fun onDataSetChanged() {
         val snapshot = AmdaitStore.use(context) { it.snapshot() }
         tasks = snapshot?.let {
-            WidgetContent.of(it, NativeState(context).widgetGroups(widgetId)).remaining
+            WidgetContent.of(it, NativeState(context).widgetGroups(widgetId)).rows
         }.orEmpty()
         today = snapshot?.today?.toEpochDay() ?: 0L
         narrow = TasksWidgetProvider

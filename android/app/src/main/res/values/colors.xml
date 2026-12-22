@@ -3,6 +3,7 @@
     <color name="background">#0D1119</color>
     <color name="surface">#171E2A</color>
     <color name="raised">#232C3B</color>
+    <color name="raised_done">#161D28</color>
     <color name="text_primary">#EEF1F6</color>
     <color name="text_secondary">#A9B4C4</color>
     <color name="accent">#7DB4FF</color>
