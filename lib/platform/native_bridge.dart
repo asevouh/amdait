@@ -25,6 +25,11 @@ class NativeBridge {
   /// notifications and the next alarm. Call after every write.
   Future<void> sync() => _channel.invokeMethod('sync');
 
+  /// Hands over the code points of the task icons, so that notifications and
+  /// widgets can draw them from the bundled icon font.
+  Future<void> setIcons(Map<String, int> codePoints) =>
+      _channel.invokeMethod('setIcons', codePoints);
+
   /// Whether the system currently lets the app show notifications.
   Future<bool> areNotificationsAllowed() async =>
       await _channel.invokeMethod<bool>('areNotificationsAllowed') ?? false;

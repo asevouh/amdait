@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'state/app_controller.dart';
 import 'theme/app_theme.dart';
 import 'ui/common/formatting.dart';
 import 'ui/home/home_screen.dart';
+import 'ui/icons/task_icon.dart';
 
 class AmdaitApp extends StatefulWidget {
   const AmdaitApp({super.key});
@@ -36,10 +38,9 @@ class _AmdaitAppState extends State<AmdaitApp> {
         AppDatabase.open(),
         QuoteBook.load(),
       ).wait;
-      final controller = AppController(
-        database: database,
-        native: NativeBridge(),
-      );
+      final native = NativeBridge();
+      unawaited(native.setIcons(iconCodePoints()));
+      final controller = AppController(database: database, native: native);
       await controller.initialize();
       if (!mounted) return;
       setState(() {
