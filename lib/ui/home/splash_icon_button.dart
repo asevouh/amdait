@@ -1,33 +1,46 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
-import '../common/formatting.dart';
 
-/// The gear of the main screen. It turns inside a spreading splash, and the
-/// settings open while that is still running so that nothing feels delayed.
-class SettingsButton extends StatefulWidget {
-  const SettingsButton({super.key, required this.onOpen});
+/// An icon button that turns its icon inside a spreading splash.
+class SplashIconButton extends StatefulWidget {
+  const SplashIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    required this.turns,
+    this.isSelected,
+    this.actAt = 0,
+  });
 
-  final VoidCallback onOpen;
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  /// How far the icon turns. It should look the same afterwards.
+  final double turns;
+  final bool? isSelected;
+
+  /// Share of the animation shown before [onPressed] runs, for actions that
+  /// cover the button.
+  final double actAt;
 
   @override
-  State<SettingsButton> createState() => _SettingsButtonState();
+  State<SplashIconButton> createState() => _SplashIconButtonState();
 }
 
-class _SettingsButtonState extends State<SettingsButton>
+class _SplashIconButtonState extends State<SplashIconButton>
     with SingleTickerProviderStateMixin {
-  /// Share of the animation that is seen before the settings open.
-  static const double _openAt = .5;
-
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 440),
-  )..addListener(_openWhenDue);
+  )..addListener(_actWhenDue);
   late final Animation<double> _turn = CurvedAnimation(
     parent: _controller,
     curve: Curves.easeOutCubic,
   );
-  bool _opening = false;
+  bool _pending = false;
 
   @override
   void dispose() {
@@ -36,19 +49,20 @@ class _SettingsButtonState extends State<SettingsButton>
   }
 
   void _press() {
-    if (_opening) return;
+    if (_pending) return;
     if (MediaQuery.disableAnimationsOf(context)) {
-      widget.onOpen();
+      widget.onPressed();
       return;
     }
-    _opening = true;
+    _pending = widget.actAt > 0;
     _controller.forward(from: 0);
+    if (!_pending) widget.onPressed();
   }
 
-  void _openWhenDue() {
-    if (!_opening || _controller.value < _openAt) return;
-    _opening = false;
-    widget.onOpen();
+  void _actWhenDue() {
+    if (!_pending || _controller.value < widget.actAt) return;
+    _pending = false;
+    widget.onPressed();
   }
 
   @override
@@ -56,11 +70,11 @@ class _SettingsButtonState extends State<SettingsButton>
     painter: _SplashPainter(_controller, Theme.of(context).colorScheme.primary),
     child: IconButton(
       onPressed: _press,
-      tooltip: context.l10n.settings,
+      tooltip: widget.tooltip,
+      isSelected: widget.isSelected,
       icon: RotationTransition(
-        // A third of a turn; the gear looks the same at rest again.
-        turns: Tween<double>(begin: 0, end: 1 / 3).animate(_turn),
-        child: const Icon(Icons.settings_rounded),
+        turns: Tween<double>(begin: 0, end: widget.turns).animate(_turn),
+        child: Icon(widget.icon),
       ),
     ),
   );

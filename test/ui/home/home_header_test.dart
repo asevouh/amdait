@@ -6,7 +6,7 @@ import 'package:amdait/domain/task_draft.dart';
 import 'package:amdait/theme/app_theme.dart';
 import 'package:amdait/ui/home/home_header.dart';
 import 'package:amdait/ui/home/home_screen.dart';
-import 'package:amdait/ui/home/settings_button.dart';
+import 'package:amdait/ui/home/splash_icon_button.dart';
 import 'package:amdait/ui/settings/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -73,17 +73,39 @@ void main() {
   });
 
   testWidgets('the gear splashes and opens the settings once', (tester) async {
+    final gear = find.byIcon(Icons.settings_rounded);
     final controller = await buildController();
     await pumpApp(tester, controller, HomeScreen(quotes: QuoteBook(['A'])));
-    await tester.tap(find.byType(SettingsButton));
-    await tester.tap(find.byType(SettingsButton));
+    await tester.tap(gear);
+    await tester.tap(gear);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsNothing);
-    expect(find.byType(SettingsButton), findsOneWidget);
+    expect(gear, findsOneWidget);
+    await closeApp(tester, controller);
+  });
+
+  testWidgets('the arrange button splashes and acts at once', (tester) async {
+    final button = find.widgetWithIcon(
+      SplashIconButton,
+      Icons.swap_vert_rounded,
+    );
+    final controller = await buildController();
+    await controller.createTask(
+      const TaskDraft(kind: TaskKind.essential, title: 'A'),
+    );
+    await pumpApp(tester, controller, HomeScreen(quotes: QuoteBook(['A'])));
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.byIcon(Icons.drag_handle_rounded), findsOneWidget);
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.drag_handle_rounded), findsNothing);
     await closeApp(tester, controller);
   });
 }
