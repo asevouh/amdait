@@ -1,4 +1,4 @@
-package com.example.amdait
+package com.asevouh.amdait
 
 import java.time.Instant
 import java.time.LocalDate

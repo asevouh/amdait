@@ -1,4 +1,4 @@
-package com.example.amdait
+package com.asevouh.amdait
 
 import android.Manifest
 import android.app.Activity

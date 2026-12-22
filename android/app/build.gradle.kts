@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.amdait"
+    namespace = "com.asevouh.amdait"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.amdait"
+        applicationId = "com.asevouh.amdait"
         // API 26 provides java.time and notification channels without desugaring or fallbacks.
         minSdk = 26
         targetSdk = flutter.targetSdkVersion

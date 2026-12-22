@@ -1,4 +1,4 @@
-package com.example.amdait
+package com.asevouh.amdait
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -289,7 +289,7 @@ class TaskNotifications(private val context: Context) {
     private companion object {
         const val CHANNEL_NORMAL = "reminders_normal_v1"
         const val CHANNEL_SILENT = "reminders_silent_v1"
-        const val GROUP = "com.example.amdait.TASKS"
+        const val GROUP = "com.asevouh.amdait.TASKS"
         const val TAG_TASK = "task"
         const val ID_SUMMARY = 1
         const val ID_LEGACY_DUE = 2

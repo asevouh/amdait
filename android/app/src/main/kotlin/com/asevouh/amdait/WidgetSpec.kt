@@ -1,4 +1,4 @@
-package com.example.amdait
+package com.asevouh.amdait
 
 /** Which parts of a widget fit its size in dp. */
 data class WidgetSpec(val list: Boolean, val narrow: Boolean, val tall: Boolean) {

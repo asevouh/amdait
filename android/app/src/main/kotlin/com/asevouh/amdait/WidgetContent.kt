@@ -1,4 +1,4 @@
-package com.example.amdait
+package com.asevouh.amdait
 
 /** What one widget shows for its selected groups. */
 data class WidgetContent(val remaining: List<TaskItem>, val done: Int, val total: Int) {

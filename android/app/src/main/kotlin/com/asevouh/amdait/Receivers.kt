@@ -1,4 +1,4 @@
-package com.example.amdait
+package com.asevouh.amdait
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -80,11 +80,11 @@ class ActionReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_COMPLETE = "com.example.amdait.action.COMPLETE"
-        const val ACTION_UNDO = "com.example.amdait.action.UNDO"
-        const val ACTION_NEXT = "com.example.amdait.action.NEXT"
-        const val ACTION_UNDO_NOTIFICATION = "com.example.amdait.action.UNDO_NOTIFICATION"
-        const val ACTION_SNOOZE = "com.example.amdait.action.SNOOZE"
+        const val ACTION_COMPLETE = "com.asevouh.amdait.action.COMPLETE"
+        const val ACTION_UNDO = "com.asevouh.amdait.action.UNDO"
+        const val ACTION_NEXT = "com.asevouh.amdait.action.NEXT"
+        const val ACTION_UNDO_NOTIFICATION = "com.asevouh.amdait.action.UNDO_NOTIFICATION"
+        const val ACTION_SNOOZE = "com.asevouh.amdait.action.SNOOZE"
         private const val UNDO_NOTICE_MILLIS = 6_000L
         const val EXTRA_TASK_ID = "task_id"
         const val EXTRA_DAY = "day"
@@ -158,8 +158,8 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_WAKE = "com.example.amdait.alarm.WAKE"
-        const val ACTION_MIDNIGHT = "com.example.amdait.alarm.MIDNIGHT"
+        const val ACTION_WAKE = "com.asevouh.amdait.alarm.WAKE"
+        const val ACTION_MIDNIGHT = "com.asevouh.amdait.alarm.MIDNIGHT"
     }
 }
 
