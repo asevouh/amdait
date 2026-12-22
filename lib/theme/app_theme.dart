@@ -36,8 +36,9 @@ abstract final class AppDurations {
   static const Duration medium = Duration(milliseconds: 260);
 
   /// How long a task stays in place after being completed, before the list
-  /// rearranges itself.
-  static const Duration settle = Duration(milliseconds: 750);
+  /// rearranges itself. Long enough to mark several tasks in a row without a
+  /// row sliding under the next tap.
+  static const Duration settle = Duration(seconds: 2);
 }
 
 abstract final class AppTheme {
