@@ -114,7 +114,10 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_refreshIfStale());
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(_refreshIfStale());
+    // Permissions may have changed in the system settings meanwhile.
+    unawaited(native.sync());
   }
 
   Future<void> _refreshIfStale() async {

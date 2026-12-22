@@ -66,6 +66,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     await controller.updateSettings((s) => s.copyWith(notificationMode: mode));
     if (mode == NotificationMode.off) return;
     final allowed = await controller.native.requestNotificationPermission();
+    if (allowed) unawaited(controller.native.sync());
     if (mounted) setState(() => _allowed = allowed);
   }
 
