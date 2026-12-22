@@ -166,11 +166,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _midnightTimer = Timer(
       // The margin guards against timers firing slightly early.
       untilMidnight + const Duration(seconds: 1),
-      () => unawaited(_reload()),
+      () => unawaited(_reloadAndSync()),
     );
   }
 
-  Future<void> _afterWrite({int? taskId}) async {
+  Future<void> _reloadAndSync({int? taskId}) async {
     await _reload(taskId: taskId);
     unawaited(native.sync());
   }
@@ -179,36 +179,36 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<int> createTask(TaskDraft draft) async {
     final id = await _tasksRepository.create(draft);
-    await _afterWrite(taskId: id);
+    await _reloadAndSync(taskId: id);
     return id;
   }
 
   Future<void> updateTask(int id, TaskDraft draft) async {
     await _tasksRepository.update(id, draft);
-    await _afterWrite(taskId: id);
+    await _reloadAndSync(taskId: id);
   }
 
   Future<Undo> deleteTask(int id) async {
     await _tasksRepository.setDeleted(id, true);
-    await _afterWrite(taskId: id);
+    await _reloadAndSync(taskId: id);
     return () async {
       await _tasksRepository.setDeleted(id, false);
-      await _afterWrite(taskId: id);
+      await _reloadAndSync(taskId: id);
     };
   }
 
   Future<Undo> setArchived(int id, bool archived) async {
     await _tasksRepository.setArchived(id, archived);
-    await _afterWrite(taskId: id);
+    await _reloadAndSync(taskId: id);
     return () async {
       await _tasksRepository.setArchived(id, !archived);
-      await _afterWrite(taskId: id);
+      await _reloadAndSync(taskId: id);
     };
   }
 
   Future<void> setPaused(int id, bool paused) async {
     await _tasksRepository.setPaused(id, paused);
-    await _afterWrite(taskId: id);
+    await _reloadAndSync(taskId: id);
   }
 
   /// Moves a task next to a neighbour in its own section. Reordering one-time
@@ -238,14 +238,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       _settings = _settings.copyWith(sortOneTimeByDue: false);
       await _settingsRepository.save(_settings);
     }
-    await _afterWrite(taskId: id);
+    await _reloadAndSync(taskId: id);
   }
 
   // Progress.
 
   Undo _undoProgress(ProgressSnapshot snapshot) => () async {
     await _tasksRepository.restoreProgress(snapshot);
-    await _afterWrite(taskId: snapshot.taskId);
+    await _reloadAndSync(taskId: snapshot.taskId);
   };
 
   /// Marks a daily task for [day] (today by default), or finishes a one-time
@@ -256,7 +256,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       day: day ?? _today,
       done: done,
     );
-    await _afterWrite(taskId: task.id);
+    await _reloadAndSync(taskId: task.id);
     return _undoProgress(snapshot);
   }
 
@@ -267,7 +267,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       day: day ?? _today,
       practiced: practiced,
     );
-    await _afterWrite(taskId: goal.id);
+    await _reloadAndSync(taskId: goal.id);
     return _undoProgress(snapshot);
   }
 
@@ -278,7 +278,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       day: _today,
       done: done,
     );
-    await _afterWrite(taskId: task.id);
+    await _reloadAndSync(taskId: task.id);
     return _undoProgress(snapshot);
   }
 
@@ -297,7 +297,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> restoreBackup(Backup backup) async {
     await _backupService.restore(backup);
-    await _afterWrite();
+    await _reloadAndSync();
   }
 }
 
