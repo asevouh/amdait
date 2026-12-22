@@ -8,6 +8,7 @@ import '../data/settings_repository.dart';
 import '../data/task_repository.dart';
 import '../domain/day.dart';
 import '../domain/day_board.dart';
+import '../domain/ordering.dart';
 import '../domain/recurrence.dart';
 import '../domain/settings.dart';
 import '../domain/streak.dart';
@@ -207,19 +208,34 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     await _afterWrite(taskId: id);
   }
 
-  /// Stores the order of [orderedIds]. Reordering one-time tasks by hand also
-  /// turns off their sorting by due date.
-  Future<void> reorder(List<int> orderedIds) async {
-    await _tasksRepository.reorder(orderedIds);
-    final isOneTime =
-        orderedIds.isNotEmpty &&
-        _tasks[orderedIds.first]?.kind == TaskKind.oneTime;
-    if (isOneTime && _settings.sortOneTimeByDue) {
-      await _settingsRepository.save(
-        _settings.copyWith(sortOneTimeByDue: false),
-      );
+  /// Moves a task next to a neighbour in its own section. Reordering one-time
+  /// tasks by hand also turns off their sorting by due date.
+  Future<void> moveTask(int id, {int? after, int? before}) async {
+    final kind = _tasks[id]!.kind;
+    final sortedByDue = kind == TaskKind.oneTime && _settings.sortOneTimeByDue;
+    final List<Task> section;
+    if (sortedByDue) {
+      section = [..._board.oneTime, ..._board.upcoming];
+    } else {
+      section = _tasks.values.where((task) => task.kind == kind).toList()
+        ..sort((a, b) {
+          final order = a.position.compareTo(b.position);
+          return order != 0 ? order : a.id.compareTo(b.id);
+        });
     }
-    await _afterWrite();
+    await _tasksRepository.reorder(
+      moveInOrder(
+        [for (final task in section) task.id],
+        id,
+        after: after,
+        before: before,
+      ),
+    );
+    if (sortedByDue) {
+      _settings = _settings.copyWith(sortOneTimeByDue: false);
+      await _settingsRepository.save(_settings);
+    }
+    await _afterWrite(taskId: id);
   }
 
   // Progress.
