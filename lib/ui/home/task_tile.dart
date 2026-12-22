@@ -1,0 +1,282 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/day.dart';
+import '../../domain/task.dart';
+import '../../state/app_controller.dart';
+import '../../theme/app_theme.dart';
+import '../common/formatting.dart';
+import '../common/mark_control.dart';
+import '../icons/task_icon.dart';
+
+/// One task on the main screen, with its subtasks unfolded on demand.
+class TaskTile extends StatelessWidget {
+  const TaskTile({
+    super.key,
+    required this.task,
+    required this.expanded,
+    required this.onOpen,
+    required this.onMark,
+    required this.onSubtaskMark,
+    required this.onToggleExpanded,
+    this.dragHandle,
+  });
+
+  final Task task;
+  final bool expanded;
+  final VoidCallback onOpen;
+
+  /// Null shows the task without a way to mark it, for days it is not due.
+  final ValueChanged<bool>? onMark;
+  final void Function(Subtask subtask, bool done) onSubtaskMark;
+  final VoidCallback onToggleExpanded;
+  final Widget? dragHandle;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    final l10n = context.l10n;
+    final text = Theme.of(context).textTheme;
+    final done = controller.isDone(task);
+    // Practicing a goal does not finish it, so its title is never dimmed.
+    final dimmed = (done && task.kind != TaskKind.goal) || onMark == null;
+    final meta = _meta(context, controller, done);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSpacing.touch),
+              child: Row(
+                children: [
+                  if (onMark != null)
+                    MarkControl(
+                      done: done,
+                      shape: MarkShape.of(task.kind),
+                      semanticLabel: done
+                          ? l10n.markUndone(task.title)
+                          : task.kind == TaskKind.goal
+                          ? l10n.markPracticed(task.title)
+                          : l10n.markDone(task.title),
+                      onChanged: onMark,
+                    )
+                  else
+                    const SizedBox(width: 12),
+                  Icon(
+                    taskIcon(task.kind, task.icon),
+                    size: 20,
+                    color: dimmed
+                        ? AppColors.textTertiary
+                        : AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedDefaultTextStyle(
+                            duration: AppDurations.medium,
+                            style: text.bodyLarge!.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: dimmed
+                                  ? AppColors.textTertiary
+                                  : AppColors.text,
+                            ),
+                            child: Text(
+                              task.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          ?meta,
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (dragHandle != null)
+                    dragHandle!
+                  else ...[
+                    if (task.hasSubtasks) _subtaskToggle(context),
+                    ?_streak(context, controller),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (task.hasSubtasks && expanded && dragHandle == null)
+          for (final subtask in task.subtasks)
+            _SubtaskRow(
+              subtask: subtask,
+              onChanged: onMark == null
+                  ? null
+                  : (done) => onSubtaskMark(subtask, done),
+            ),
+      ],
+    );
+  }
+
+  Widget _subtaskToggle(BuildContext context) {
+    final l10n = context.l10n;
+    return Semantics(
+      button: true,
+      label:
+          '${l10n.subtaskProgressLabel(task.doneSubtasks, task.subtasks.length)}، '
+          '${expanded ? l10n.hideSubtasks : l10n.showSubtasks}',
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onToggleExpanded,
+        radius: 28,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: AppSpacing.touch,
+            minHeight: AppSpacing.touch,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${task.doneSubtasks}/${task.subtasks.length}',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              AnimatedRotation(
+                turns: expanded ? .5 : 0,
+                duration: AppDurations.quick,
+                child: const Icon(
+                  Icons.expand_more_rounded,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget? _streak(BuildContext context, AppController controller) {
+    if (!task.kind.isDaily ||
+        !task.showStreak ||
+        !controller.settings.showStreaks) {
+      return null;
+    }
+    final count = controller.streakOf(task).current;
+    if (count == 0) return null;
+    return Semantics(
+      label: context.l10n.streakLabel(count),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 4, end: 8),
+        child: Text(
+          '🔥 $count',
+          style: Theme.of(
+            context,
+          ).textTheme.labelMedium?.copyWith(color: AppColors.amber),
+        ),
+      ),
+    );
+  }
+
+  Widget? _meta(BuildContext context, AppController controller, bool done) {
+    final l10n = context.l10n;
+    final today = controller.today;
+    var color = AppColors.textTertiary;
+    String? label;
+
+    switch (task.kind) {
+      case TaskKind.essential:
+      case TaskKind.flexible:
+        final recurrence = task.recurrence!;
+        final end = recurrence.latest.endDay;
+        if (recurrence.isPaused(today)) {
+          label = l10n.paused;
+        } else if (task.startDay! > today) {
+          label = l10n.startsOn(
+            Dates.relative(context, task.startDay!, today: today),
+          );
+        } else if (end != null && end < today) {
+          label = l10n.recurrenceEnded;
+        }
+      case TaskKind.oneTime:
+        if (task.startDay != null && task.startDay! > today) {
+          label = l10n.startsOn(
+            Dates.relative(context, task.startDay!, today: today),
+          );
+        } else if (task.dueDay != null && !done) {
+          final remaining = task.dueDay! - today;
+          if (remaining < 0) {
+            label = l10n.overdueBy(-remaining);
+            color = AppColors.coral;
+          } else {
+            label = Dates.relative(context, task.dueDay!, today: today);
+            if (remaining <= 2) color = AppColors.amber;
+          }
+        }
+      case TaskKind.goal:
+        final days = controller.completionsOf(task.id);
+        if (days.isNotEmpty) {
+          final last = Day(days.reduce((a, b) => a > b ? a : b));
+          label =
+              '${l10n.practicedDays(days.length)}، '
+              '${l10n.lastPractice(Dates.relative(context, last, today: today))}';
+        }
+    }
+    if (label == null) return null;
+    return Text(
+      label,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+    );
+  }
+}
+
+class _SubtaskRow extends StatelessWidget {
+  const _SubtaskRow({required this.subtask, required this.onChanged});
+
+  final Subtask subtask;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final done = subtask.isDone;
+    final onChanged = this.onChanged;
+    return InkWell(
+      onTap: onChanged == null ? null : () => onChanged(!done),
+      excludeFromSemantics: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 42, end: 20),
+        child: Row(
+          children: [
+            MarkControl(
+              done: done,
+              shape: MarkShape.box,
+              size: 18,
+              semanticLabel: done
+                  ? l10n.markUndone(subtask.title)
+                  : l10n.markDone(subtask.title),
+              onChanged: onChanged,
+            ),
+            Expanded(
+              child: Text(
+                subtask.title,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: done ? AppColors.textTertiary : AppColors.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

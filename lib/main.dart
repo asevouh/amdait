@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
-import 'l10n/app_localizations.dart';
+import 'app.dart';
 
-void main() => runApp(const AmdaitApp());
-
-class AmdaitApp extends StatelessWidget {
-  const AmdaitApp({super.key});
-
-  @override
-  Widget build(BuildContext context) => const MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(),
-  );
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // Makes the Material date pickers match the digits used elsewhere.
+  DateFormat.useNativeDigitsByDefaultFor('ar', false);
+  runApp(const AmdaitApp());
 }
