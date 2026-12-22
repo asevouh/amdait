@@ -352,17 +352,31 @@ void main() {
     await closeApp(tester, controller);
   });
 
-  testWidgets('the editor always shows the time of a daily task', (
-    tester,
-  ) async {
+  testWidgets('a daily task has no time until one is set', (tester) async {
     final controller = await buildController();
     await pumpApp(tester, controller, _home);
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    expect(find.text('من 12:00 ص'), findsOneWidget);
-    expect(find.text('حتى 11:59 م'), findsOneWidget);
-    await tester.tap(find.byTooltip('إغلاق'));
+    expect(find.text('بلا وقت محدد'), findsOneWidget);
+    expect(find.textContaining('12:00'), findsNothing);
+    expect(find.textContaining('11:59'), findsNothing);
+
+    await tester.tap(find.text('وقت بداية'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('حسنًا'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('من '), findsOneWidget);
+    // The other bound stays unset.
+    expect(find.text('وقت نهاية'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('إزالة وقت البداية'));
+    await tester.pumpAndSettle();
+    expect(find.text('وقت بداية'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Plain');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await tester.pumpAndSettle();
+    expect(controller.board.essential.single.window.isUnset, isTrue);
     await closeApp(tester, controller);
   });
 }

@@ -14,7 +14,7 @@ void main() {
   test('the ends of the day are no bounds', () {
     const window = DayWindow(start: 0, end: DayWindow.lastMinute);
     expect(window, const DayWindow());
-    expect(window.isWholeDay, isTrue);
+    expect(window.isUnset, isTrue);
     expect(window.stateAt(DayWindow.lastMinute), WindowState.open);
     expect(window.boundaries, isEmpty);
   });

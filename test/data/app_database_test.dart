@@ -118,7 +118,7 @@ void main() {
   });
 
   test(
-    'upgrading from version 1 keeps tasks and gives them the whole day',
+    'upgrading from version 1 keeps tasks and sets no time of day',
     () async {
       final path = await temporaryDatabasePath();
       final old = await databaseFactoryFfi.openDatabase(

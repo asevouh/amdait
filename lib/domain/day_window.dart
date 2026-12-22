@@ -1,7 +1,7 @@
 enum WindowState { before, open, after }
 
-/// The part of the day in which a daily task is meant to be done, in minutes
-/// after midnight. It covers the whole day unless the user narrows it.
+/// An optional time of day for a daily task, in minutes after midnight. Most
+/// tasks have none, and either bound may be missing.
 class DayWindow {
   /// Bounds that equal the ends of the day are stored as "no bound".
   const DayWindow({int? start, int? end})
@@ -20,7 +20,7 @@ class DayWindow {
   int? get storedStart => _start;
   int? get storedEnd => _end;
 
-  bool get isWholeDay => _start == null && _end == null;
+  bool get isUnset => _start == null && _end == null;
   bool get hasStart => _start != null;
   bool get hasEnd => _end != null;
   bool get isValid => start < end;

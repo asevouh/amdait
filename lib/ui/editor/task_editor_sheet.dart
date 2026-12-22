@@ -229,14 +229,25 @@ class _TaskEditorState extends State<_TaskEditor> {
   }
 
   Future<void> _pickWindow({required bool start}) async {
-    final minutes = await _pickTime(start ? _window.start : _window.end);
-    if (minutes == null || !mounted) return;
-    setState(
-      () => _window = start
-          ? DayWindow(start: minutes, end: _window.end)
-          : DayWindow(start: _window.start, end: minutes),
-    );
+    // A missing bound starts at a full hour near the other one or near now.
+    final nextHour = (TimeOfDay.now().hour + 1) * 60;
+    final suggested = start
+        ? (_window.hasEnd ? _window.end - 60 : nextHour)
+        : (_window.hasStart ? _window.start + 60 : nextHour);
+    final minutes = await _pickTime(switch (start) {
+      true when _window.hasStart => _window.start,
+      false when _window.hasEnd => _window.end,
+      _ => suggested.clamp(0, 23 * 60),
+    });
+    if (minutes != null && mounted) _setBound(minutes, start: start);
   }
+
+  void _setBound(int? minutes, {required bool start}) => setState(
+    () => _window = DayWindow(
+      start: start ? minutes : _window.storedStart,
+      end: start ? _window.storedEnd : minutes,
+    ),
+  );
 
   Future<void> _pickDueDay() async {
     final day = await _pickDay(_dueDay, earliest: _startDay);
@@ -454,38 +465,41 @@ class _TaskEditorState extends State<_TaskEditor> {
     ],
   );
 
-  /// Every daily task has a time of day; a new one starts with the whole day.
+  /// Like the due date of one-time tasks: nothing is set unless asked for.
   Widget _buildWindow() {
     final l10n = context.l10n;
-    Widget chip(String label, {required bool start}) => ChoiceChip(
-      avatar: Icon(Icons.schedule_rounded, size: 18, color: _scheme.primary),
-      label: Text(label),
-      selected: start ? _window.hasStart : _window.hasEnd,
+    Widget bound(int? minutes, {required bool start}) => InputChip(
+      showCheckmark: false,
+      avatar: Icon(
+        Icons.schedule_rounded,
+        size: 18,
+        color: minutes == null ? AppColors.textSecondary : _scheme.primary,
+      ),
+      label: Text(switch (minutes) {
+        null => start ? l10n.windowAddStart : l10n.windowAddEnd,
+        final at =>
+          start
+              ? l10n.windowFrom(Dates.time(context, at))
+              : l10n.windowUntil(Dates.time(context, at)),
+      }),
+      selected: minutes != null,
       onSelected: (_) => _pickWindow(start: start),
+      onDeleted: minutes == null ? null : () => _setBound(null, start: start),
+      deleteIcon: const Icon(Icons.close_rounded, size: 18),
+      deleteButtonTooltipMessage: start
+          ? l10n.windowClearStart
+          : l10n.windowClearEnd,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Wrap(
+      spacing: 8,
       children: [
-        _label(l10n.windowLabel),
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            chip(
-              l10n.windowFrom(Dates.time(context, _window.start)),
-              start: true,
-            ),
-            chip(
-              l10n.windowUntil(Dates.time(context, _window.end)),
-              start: false,
-            ),
-            if (!_window.isWholeDay)
-              TextButton(
-                onPressed: () => setState(() => _window = const DayWindow()),
-                child: Text(l10n.windowWholeDay),
-              ),
-          ],
+        ChoiceChip(
+          label: Text(l10n.windowUnset),
+          selected: _window.isUnset,
+          onSelected: (_) => setState(() => _window = const DayWindow()),
         ),
+        bound(_window.storedStart, start: true),
+        bound(_window.storedEnd, start: false),
       ],
     );
   }

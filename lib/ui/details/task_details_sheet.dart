@@ -446,11 +446,13 @@ class _Header extends StatelessWidget {
     return [
       if (recurrence != null) ...[
         '$kind، ${_weekdays(context, recurrence)}',
-        if (!task.window.isWholeDay)
-          l10n.windowRange(
-            Dates.time(context, task.window.start),
-            Dates.time(context, task.window.end),
-          ),
+        if (!task.window.isUnset)
+          [
+            if (task.window.storedStart case final at?)
+              l10n.windowFrom(Dates.time(context, at)),
+            if (task.window.storedEnd case final at?)
+              l10n.windowUntil(Dates.time(context, at)),
+          ].join(' '),
         ..._span(context, recurrence),
       ] else
         kind,

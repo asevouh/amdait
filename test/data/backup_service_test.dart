@@ -218,7 +218,7 @@ void main() {
     await BackupService(db).restore(BackupService.parse(old));
     final tasks = await TaskRepository(db).loadTasks(today: monday);
     expect(tasks, isNotEmpty);
-    expect(tasks.every((task) => task.window.isWholeDay), isTrue);
+    expect(tasks.every((task) => task.window.isUnset), isTrue);
   });
 
   test('keeps the time of day of a task', () async {
