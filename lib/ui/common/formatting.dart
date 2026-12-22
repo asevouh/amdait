@@ -11,31 +11,40 @@ extension LocalizedContext on BuildContext {
 
 /// Locale-aware date and time text.
 abstract final class Dates {
-  static String _locale(BuildContext context) =>
-      Localizations.localeOf(context).toLanguageTag();
+  /// Counters across the app use Western digits, so dates do as well.
+  static DateFormat _pattern(BuildContext context, String pattern) =>
+      DateFormat(pattern, Localizations.localeOf(context).toLanguageTag())
+        ..useNativeDigits = false;
 
   static String weekday(BuildContext context, Day day) =>
-      DateFormat.EEEE(_locale(context)).format(day.toDateTime());
+      _pattern(context, 'EEEE').format(day.toDateTime());
 
   /// Name of an ISO weekday, where Monday is 1.
   static String weekdayName(BuildContext context, int weekday) =>
       // 2024-01-01 was a Monday.
       Dates.weekday(context, Day.of(2024, 1, 1) + (weekday - 1));
 
+  /// Shortest name of an ISO weekday, a single letter in Arabic.
+  static String weekdayInitial(BuildContext context, int weekday) => _pattern(
+    context,
+    'EEEEE',
+  ).format((Day.of(2024, 1, 1) + (weekday - 1)).toDateTime());
+
   static String dayMonth(BuildContext context, Day day) =>
-      DateFormat('d MMMM', _locale(context)).format(day.toDateTime());
+      _pattern(context, 'd MMMM').format(day.toDateTime());
 
   static String monthYear(BuildContext context, Day day) =>
-      DateFormat('MMMM y', _locale(context)).format(day.toDateTime());
+      _pattern(context, 'MMMM y').format(day.toDateTime());
 
   /// Leaves the year out when it is the year of [today].
   static String medium(BuildContext context, Day day, {required Day today}) =>
       day.year == today.year
       ? dayMonth(context, day)
-      : DateFormat('d MMMM y', _locale(context)).format(day.toDateTime());
+      : _pattern(context, 'd MMMM y').format(day.toDateTime());
 
-  static String time(BuildContext context, int minutes) => DateFormat.jm(
-    _locale(context),
+  static String time(BuildContext context, int minutes) => _pattern(
+    context,
+    'jm',
   ).format(DateTime(2024, 1, 1, minutes ~/ 60, minutes % 60));
 
   /// Relative for nearby days, a date otherwise.
