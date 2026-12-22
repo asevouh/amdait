@@ -24,8 +24,11 @@ class AppSettings {
 
   factory AppSettings.fromMap(Map<String, String> map) {
     const defaults = AppSettings();
-    bool flag(String key, bool fallback) =>
-        map[key] == null ? fallback : map[key] == '1';
+    bool flag(String key, bool fallback) => switch (map[key]) {
+      '1' => true,
+      '0' => false,
+      _ => fallback,
+    };
     int number(String key, int fallback, int min, int max) {
       final value = int.tryParse(map[key] ?? '');
       return value == null || value < min || value > max ? fallback : value;

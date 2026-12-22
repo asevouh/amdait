@@ -145,6 +145,7 @@ class TaskRepository {
     );
     if (draft.kind.isDaily) {
       await _reviseSchedule(txn, id, startDay!, today, draft);
+      await _coverStartDay(txn, id, startDay);
     }
     await _saveSubtasks(txn, id, draft.subtasks);
   });
@@ -191,6 +192,7 @@ class TaskRepository {
     required Day day,
     required bool done,
   }) => _db.transaction((txn) async {
+    if (done) _checkNotFuture(day);
     final kind = await _kindOf(txn, taskId);
     final before = await _snapshot(txn, taskId, kind, day);
     final doneIds = {...before.doneSubtasks};
@@ -412,6 +414,19 @@ class TaskRepository {
     await _insertRevision(txn, taskId, effectiveDay, draft);
   }
 
+  /// Stretches the oldest revision back when the start day moved before it.
+  static Future<void> _coverStartDay(
+    DatabaseExecutor txn,
+    int taskId,
+    Day startDay,
+  ) => txn.rawUpdate(
+    '''
+    UPDATE schedule_revisions SET effective_day = ?1
+    WHERE task_id = ?2 AND effective_day > ?1 AND effective_day =
+      (SELECT MIN(effective_day) FROM schedule_revisions WHERE task_id = ?2)''',
+    [startDay.epoch, taskId],
+  );
+
   static Future<void> _pause(DatabaseExecutor txn, int taskId, Day today) =>
       txn.insert('pauses', {'task_id': taskId, 'start_day': today.epoch});
 
@@ -490,7 +505,10 @@ class TaskRepository {
     int taskId,
     List<SubtaskDraft> drafts,
   ) async {
-    final kept = {for (final draft in drafts) ?draft.id};
+    final kept = {
+      for (final draft in drafts)
+        if (draft.title.trim().isNotEmpty) ?draft.id,
+    };
     for (final id in await _activeSubtaskIds(txn, taskId)) {
       if (kept.contains(id)) continue;
       await txn.update(
@@ -584,6 +602,12 @@ class TaskRepository {
     );
   }
 
+  void _checkNotFuture(Day day) {
+    if (day > _today) {
+      throw ArgumentError.value(day, 'day', 'Cannot complete a future day');
+    }
+  }
+
   Future<void> _writeLog(
     DatabaseExecutor txn,
     int taskId,
@@ -598,9 +622,7 @@ class TaskRepository {
       );
       return;
     }
-    if (day > _today) {
-      throw ArgumentError.value(day, 'day', 'Cannot complete a future day');
-    }
+    _checkNotFuture(day);
     await txn.insert('completions', {
       'task_id': taskId,
       'day': day.epoch,
