@@ -181,19 +181,19 @@ class _MarkPainter extends CustomPainter {
       ..drawLine(center.translate(0, -arm), center.translate(0, arm), paint);
   }
 
-  /// A tick whose long side curves like handwriting.
+  /// A crisp tick of two straight strokes meeting at a right angle.
   void _paintTick(Canvas canvas, Size size, double t) {
     final w = size.width;
     final tick = Path()
-      ..moveTo(w * .28, w * .53)
-      ..quadraticBezierTo(w * .37, w * .58, w * .43, w * .69)
-      ..quadraticBezierTo(w * .53, w * .44, w * .74, w * .32);
+      ..moveTo(w * .29, w * .52)
+      ..lineTo(w * .44, w * .67)
+      ..lineTo(w * .72, w * .39);
     final metric = tick.computeMetrics().first;
     canvas.drawPath(
       metric.extractPath(0, metric.length * t),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * .1
+        ..strokeWidth = w * .105
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = AppColors.onAccent,
