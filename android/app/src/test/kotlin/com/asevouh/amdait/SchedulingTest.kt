@@ -61,6 +61,19 @@ class SchedulingTest {
     }
 
     @Test
+    fun movingTheTimeAheadFiresEvenIfTheEarlierTimePassed() {
+        val evening = 16 * 60 + 45
+        // Switched on in the afternoon with the default time, which is over by then.
+        val enabled = morning("2026-06-10T16:38:00", Scheduling.MorningState())
+        assertFalse(enabled.post)
+        val moved = morning("2026-06-10T16:39:00", enabled.state, minutes = evening)
+        assertFalse(moved.post)
+        val fired = morning("2026-06-10T16:45:00", moved.state, minutes = evening)
+        assertTrue(fired.post)
+        assertFalse(morning("2026-06-10T16:46:00", fired.state, minutes = evening).post)
+    }
+
+    @Test
     fun switchingOnAfterTheTimeDoesNotFire() {
         val off = morning("2026-06-10T08:00:00", enabled = false)
         assertFalse(morning("2026-06-10T08:05:00", off.state).post)

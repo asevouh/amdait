@@ -48,7 +48,10 @@ object Scheduling {
     ): MorningDecision {
         val today = dayOf(now, zone)
         val time = momentOf(today, minutes, zone)
-        var postedDay = state.postedDay
+        // Moving the summary to a later time today asks for it again, even if the
+        // earlier time already passed.
+        val movedAhead = state.lastMinutes != minutes && now < time
+        var postedDay = if (movedAhead) null else state.postedDay
         var post = false
         if (enabled && now >= time) {
             // Changing the settings must never fire a summary by itself.
