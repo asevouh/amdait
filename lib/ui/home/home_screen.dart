@@ -204,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SliverToBoxAdapter(child: _ReminderInvite()),
                 const SliverPadding(padding: EdgeInsets.only(top: 14)),
                 _buildPanel(
-                  hue: AppColors.accent,
+                  color: AppColors.surface,
                   slivers: [
                     SliverToBoxAdapter(
                       child: _DailyTitle(board: controller.board),
@@ -223,14 +223,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 _buildPanel(
-                  hue: AppColors.oneTime,
+                  color: _panelColor(AppColors.oneTime),
                   slivers: [
                     ?_buildSection(HomeSection.oneTime, controller, arranging),
                     ?_buildSection(HomeSection.upcoming, controller, arranging),
                   ],
                 ),
                 _buildPanel(
-                  hue: AppColors.goal,
+                  color: _panelColor(AppColors.goal),
                   slivers: [
                     ?_buildSection(HomeSection.goals, controller, arranging),
                   ],
@@ -249,13 +249,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  static Color _panelColor(Color hue) =>
+      AppColors.tint(hue, AppColors.background, .15);
+
   /// One coloured area of the screen; sections in it belong together.
-  Widget _buildPanel({required Color hue, required List<Widget> slivers}) =>
+  Widget _buildPanel({required Color color, required List<Widget> slivers}) =>
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         sliver: DecoratedSliver(
           decoration: BoxDecoration(
-            color: AppColors.tint(hue, AppColors.background, .15),
+            color: color,
             borderRadius: BorderRadius.circular(AppSpacing.panelRadius),
           ),
           sliver: SliverMainAxisGroup(slivers: slivers),
@@ -352,9 +355,24 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
 
-    return kind == null
-        ? body
-        : Theme(data: AppTheme.ofKind(kind), child: body);
+    if (kind == null) return body;
+    final themed = Theme(data: AppTheme.ofKind(kind), child: body);
+    if (!nested) return themed;
+    // Sections that share a panel get an area each to stay easy to tell apart.
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      sliver: DecoratedSliver(
+        decoration: BoxDecoration(
+          color: AppColors.tint(
+            AppColors.ofKind(kind),
+            AppColors.background,
+            .2,
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        sliver: themed,
+      ),
+    );
   }
 
   Widget _buildTile(HomeSection section, Task task, Widget? dragHandle) =>
@@ -381,7 +399,7 @@ class _DailyTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 4),
+    padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 10),
     child: Row(
       spacing: 8,
       children: [
