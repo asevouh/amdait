@@ -8,7 +8,13 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 
 /** One row of the task list; its check button completes the task. */
-fun taskRow(context: Context, task: TaskItem, today: Long): RemoteViews {
+fun taskRow(
+    context: Context,
+    task: TaskItem,
+    today: Long,
+    narrow: Boolean,
+    icons: TaskIcons,
+): RemoteViews {
     val row = RemoteViews(context.packageName, R.layout.widget_row)
     val texts = context.arabic()
 
@@ -18,13 +24,21 @@ fun taskRow(context: Context, task: TaskItem, today: Long): RemoteViews {
     )
     row.setTextViewText(R.id.row_title, task.title)
 
+    val icon = if (narrow) {
+        null
+    } else {
+        icons.bitmap(task, TasksWidgetProvider.rowIconPx(context))
+    }
+    row.setViewVisibility(R.id.row_icon, if (icon == null) View.GONE else View.VISIBLE)
+    icon?.let { row.setImageViewBitmap(R.id.row_icon, it) }
+
     val subtasks = "${task.doneSubtasks}/${task.totalSubtasks}"
     row.setTextViewText(R.id.row_subtasks, subtasks)
     row.setViewVisibility(
-        R.id.row_subtasks, if (task.totalSubtasks > 0) View.VISIBLE else View.GONE,
+        R.id.row_subtasks, if (!narrow && task.totalSubtasks > 0) View.VISIBLE else View.GONE,
     )
 
-    val due = task.dueDay.takeIf { task.kind == TaskKind.ONE_TIME }
+    val due = task.dueDay.takeIf { !narrow && task.kind == TaskKind.ONE_TIME }
     row.setViewVisibility(R.id.row_due, if (due == null) View.GONE else View.VISIBLE)
     if (due != null) {
         row.setTextViewText(R.id.row_due, texts.dueLabel(due, today))
@@ -60,6 +74,8 @@ private class TaskRows(private val context: Context, private val widgetId: Int) 
 
     private var tasks = emptyList<TaskItem>()
     private var today = 0L
+    private var narrow = false
+    private var icons = TaskIcons(context)
 
     override fun onCreate() = Unit
 
@@ -69,6 +85,9 @@ private class TaskRows(private val context: Context, private val widgetId: Int) 
             WidgetContent.of(it, NativeState(context).widgetGroups(widgetId)).remaining
         }.orEmpty()
         today = snapshot?.today?.toEpochDay() ?: 0L
+        narrow = TasksWidgetProvider
+            .specOf(context, AppWidgetManager.getInstance(context), widgetId).narrow
+        icons = TaskIcons(context)
     }
 
     override fun onDestroy() = Unit
@@ -76,7 +95,7 @@ private class TaskRows(private val context: Context, private val widgetId: Int) 
     override fun getCount() = tasks.size
 
     override fun getViewAt(position: Int): RemoteViews =
-        tasks.getOrNull(position)?.let { taskRow(context, it, today) }
+        tasks.getOrNull(position)?.let { taskRow(context, it, today, narrow, icons) }
             ?: RemoteViews(context.packageName, R.layout.widget_row)
 
     override fun getLoadingView(): RemoteViews? = null

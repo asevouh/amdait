@@ -7,21 +7,24 @@
     android:clipToOutline="true"
     android:layoutDirection="rtl"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp">
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/widget_label"
             android:textColor="@color/text_primary"
             android:textDirection="rtl"
-            android:textSize="16sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -34,21 +37,22 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginBottom="4dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="4dp"
         android:background="@drawable/widget_row_background"
         android:gravity="center_vertical">
 
         <ImageView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:padding="11dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="9dp"
             android:src="@drawable/ic_check_essential" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textColor="@color/text_primary"
@@ -58,21 +62,22 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginBottom="4dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="4dp"
         android:background="@drawable/widget_row_background"
         android:gravity="center_vertical">
 
         <ImageView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:padding="11dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="9dp"
             android:src="@drawable/ic_check_flexible" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textColor="@color/text_primary"

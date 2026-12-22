@@ -11,10 +11,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 
-class TasksWidgetProvider : AppWidgetProvider() {
+/**
+ * The large widget, and the base of the other picker entries. They differ only
+ * in their initial size; the content follows the actual size.
+ */
+open class TasksWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         SyncCoordinator.requestFrom(this, context)
     }
@@ -37,19 +42,24 @@ class TasksWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        /** Lowest height that fits the header and a row of the list. */
-        private const val LIST_MIN_HEIGHT_DP = 130
-        private const val MAX_ROWS = 40
+        private const val MAX_ROWS = 30
         private const val UNDO_MILLIS = 10 * 60 * 1000L
+
+        private val providers = listOf(
+            TasksWidgetProvider::class.java,
+            SmallTasksWidgetProvider::class.java,
+            MediumTasksWidgetProvider::class.java,
+        )
 
         /** A null snapshot means that the database is not available. */
         fun updateAll(context: Context, snapshot: Snapshot?) {
             val manager = AppWidgetManager.getInstance(context) ?: return
-            val ids = manager.getAppWidgetIds(
-                ComponentName(context, TasksWidgetProvider::class.java),
-            )
+            val ids = providers.flatMap {
+                manager.getAppWidgetIds(ComponentName(context, it)).asList()
+            }.toIntArray()
+            val icons = TaskIcons(context)
             for (id in ids) {
-                manager.updateAppWidget(id, views(context, manager, id, snapshot))
+                manager.updateAppWidget(id, Widget(context, id, snapshot, icons).views(manager))
             }
             // Only the service based list has to be told to reload.
             if (ids.isNotEmpty() && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -58,75 +68,99 @@ class TasksWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun views(
-            context: Context,
-            manager: AppWidgetManager,
-            widgetId: Int,
-            snapshot: Snapshot?,
-        ): RemoteViews {
-            val content = snapshot?.let {
-                WidgetContent.of(it, NativeState(context).widgetGroups(widgetId))
-            }
-            fun compact() = compactViews(context, widgetId, snapshot, content)
-            fun list() = listViews(context, widgetId, snapshot, content)
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                return RemoteViews(
-                    mapOf(
-                        SizeF(100f, 40f) to compact(),
-                        SizeF(100f, LIST_MIN_HEIGHT_DP.toFloat()) to list(),
-                    ),
-                )
-            }
+        /** The current size of a widget below API 31, where there is one layout at a time. */
+        fun specOf(context: Context, manager: AppWidgetManager, widgetId: Int): WidgetSpec {
+            val options = manager.getAppWidgetOptions(widgetId)
             val portrait = context.resources.configuration.orientation ==
                 Configuration.ORIENTATION_PORTRAIT
-            val height = manager.getAppWidgetOptions(widgetId).getInt(
+            val width = options.getInt(
+                if (portrait) {
+                    AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
+                } else {
+                    AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+                },
+            )
+            val height = options.getInt(
                 if (portrait) {
                     AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
                 } else {
                     AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
                 },
             )
-            return if (height in 1 until LIST_MIN_HEIGHT_DP) compact() else list()
+            // Some launchers report nothing; assume the large widget then.
+            return WidgetSpec.of(
+                width.takeIf { it > 0 } ?: 250,
+                height.takeIf { it > 0 } ?: WidgetSpec.LIST_HEIGHT,
+            )
         }
 
-        private fun listViews(
-            context: Context,
-            widgetId: Int,
-            snapshot: Snapshot?,
-            content: WidgetContent?,
-        ): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_list)
-            views.setOnClickPendingIntent(R.id.widget_header, openApp(context))
-            views.setOnClickPendingIntent(R.id.widget_empty, openApp(context))
-            bindUndo(context, views, widgetId, snapshot)
+        fun checkIcon(kind: TaskKind) = when (kind) {
+            TaskKind.ESSENTIAL -> R.drawable.ic_check_essential
+            TaskKind.FLEXIBLE -> R.drawable.ic_check_flexible
+            TaskKind.ONE_TIME -> R.drawable.ic_check_one_time
+            TaskKind.GOAL -> R.drawable.ic_check_goal
+        }
 
-            bindRows(context, views, widgetId, snapshot, content)
+        /** Row icons stay small: all rows share the 1 MB limit of a binder transaction. */
+        fun rowIconPx(context: Context) =
+            (24 * context.resources.displayMetrics.density).toInt().coerceAtMost(48)
+    }
+
+    /** Builds the views of one widget. */
+    private class Widget(
+        private val context: Context,
+        private val widgetId: Int,
+        private val snapshot: Snapshot?,
+        private val icons: TaskIcons,
+    ) {
+        private val content = snapshot?.let {
+            WidgetContent.of(it, NativeState(context).widgetGroups(widgetId))
+        }
+
+        fun views(manager: AppWidgetManager): RemoteViews {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                return views(specOf(context, manager, widgetId))
+            }
+            // The launcher picks the closest size that fits, so every width needs every
+            // height. The narrow key is below two cells to still match tight launchers.
+            val sizes = listOf(100, WidgetSpec.WIDE_WIDTH).flatMap { width ->
+                listOf(40, WidgetSpec.TALL_HEIGHT, WidgetSpec.LIST_HEIGHT).map { width to it }
+            }
+            return RemoteViews(
+                sizes.associate { (width, height) ->
+                    SizeF(width.toFloat(), height.toFloat()) to views(WidgetSpec.of(width, height))
+                },
+            )
+        }
+
+        private fun views(spec: WidgetSpec) = if (spec.list) list(spec) else compact(spec)
+
+        private fun list(spec: WidgetSpec): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_list)
+            views.setOnClickPendingIntent(R.id.widget_header, openApp())
+            views.setOnClickPendingIntent(R.id.widget_empty, openApp())
+            bindUndo(views, visible = undoAvailable())
+
+            bindRows(views, spec)
             views.setPendingIntentTemplate(
                 R.id.widget_list, ActionReceiver.completeTemplate(context, widgetId),
             )
 
             val total = content?.total ?: 0
-            views.setTextViewText(R.id.widget_count, content?.let { count(it) } ?: "")
+            views.setTextViewText(R.id.widget_count, count().orEmpty())
             views.setViewVisibility(
-                R.id.widget_progress, if (total > 0) View.VISIBLE else View.INVISIBLE,
+                R.id.widget_progress, if (total > 0) View.VISIBLE else View.GONE,
             )
             views.setProgressBar(R.id.widget_progress, maxOf(total, 1), content?.done ?: 0, false)
 
-            val empty = emptyText(context, content)
+            val empty = emptyText()
             views.setViewVisibility(R.id.widget_list, if (empty == null) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_empty, if (empty == null) View.GONE else View.VISIBLE)
-            views.setTextViewText(R.id.widget_empty, empty ?: "")
+            views.setTextViewText(R.id.widget_empty, empty.orEmpty())
             return views
         }
 
-        private fun bindRows(
-            context: Context,
-            views: RemoteViews,
-            widgetId: Int,
-            snapshot: Snapshot?,
-            content: WidgetContent?,
-        ) {
+        private fun bindRows(views: RemoteViews, spec: WidgetSpec) {
             // The service based adapter is unreliable for updates on recent versions.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val items = RemoteViews.RemoteCollectionItems.Builder()
@@ -136,7 +170,7 @@ class TasksWidgetProvider : AppWidgetProvider() {
                     val today = snapshot.today.toEpochDay()
                     // The rows travel in one binder transaction, so their number is bounded.
                     content?.remaining.orEmpty().take(MAX_ROWS).forEach {
-                        items.addItem(it.id, taskRow(context, it, today))
+                        items.addItem(it.id, taskRow(context, it, today, spec.narrow, icons))
                     }
                 }
                 views.setRemoteAdapter(R.id.widget_list, items.build())
@@ -149,15 +183,17 @@ class TasksWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun compactViews(
-            context: Context,
-            widgetId: Int,
-            snapshot: Snapshot?,
-            content: WidgetContent?,
-        ): RemoteViews {
+        private fun compact(spec: WidgetSpec): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_compact)
-            views.setOnClickPendingIntent(R.id.widget_texts, openApp(context))
-            bindUndo(context, views, widgetId, snapshot)
+            views.setOnClickPendingIntent(R.id.widget_texts, openApp())
+            val vertical = if (spec.tall) dp(6) else 0
+            val horizontal = dp(if (spec.tall) 6 else 2)
+            views.setViewPadding(
+                android.R.id.background, horizontal, vertical, horizontal, vertical,
+            )
+            // A narrow widget keeps only what is needed to read and complete the task.
+            val undo = !spec.narrow && undoAvailable()
+            bindUndo(views, visible = undo)
 
             val remaining = content?.remaining.orEmpty()
             val index = if (remaining.isEmpty()) {
@@ -166,20 +202,24 @@ class TasksWidgetProvider : AppWidgetProvider() {
                 Math.floorMod(NativeState(context).widgetIndex(widgetId), remaining.size)
             }
             val task = remaining.getOrNull(index)
-            views.setTextViewText(
-                R.id.widget_title, task?.title ?: emptyText(context, content).orEmpty(),
-            )
-            val count = content?.takeIf { it.total > 0 }?.let { count(it) }
-            views.setTextViewText(R.id.widget_count, count ?: "")
+            views.setTextViewText(R.id.widget_title, task?.title ?: emptyText().orEmpty())
+            views.setInt(R.id.widget_title, "setMaxLines", if (spec.tall) 2 else 1)
+            val count = count()
+            views.setTextViewText(R.id.widget_count, count.orEmpty())
             views.setViewVisibility(
                 R.id.widget_count, if (count == null) View.GONE else View.VISIBLE,
             )
             views.setViewVisibility(
-                R.id.widget_next, if (remaining.size > 1) View.VISIBLE else View.GONE,
+                R.id.widget_next,
+                if (!spec.narrow && remaining.size > 1) View.VISIBLE else View.GONE,
             )
             views.setViewVisibility(
                 R.id.widget_check, if (task == null) View.GONE else View.VISIBLE,
             )
+            val icon = task?.takeUnless { spec.narrow || undo }
+                ?.let { icons.bitmap(it, rowIconPx(context)) }
+            views.setViewVisibility(R.id.widget_icon, if (icon == null) View.GONE else View.VISIBLE)
+            icon?.let { views.setImageViewBitmap(R.id.widget_icon, it) }
             if (task != null && snapshot != null) {
                 views.setImageViewResource(R.id.widget_check, checkIcon(task.kind))
                 views.setContentDescription(
@@ -200,27 +240,24 @@ class TasksWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun bindUndo(
-            context: Context,
-            views: RemoteViews,
-            widgetId: Int,
-            snapshot: Snapshot?,
-        ) {
+        private fun undoAvailable(): Boolean {
             val undo = NativeState(context).undo
-            val available = snapshot != null && undo != null && undo.widgetId == widgetId &&
+            return snapshot != null && undo != null && undo.widgetId == widgetId &&
                 undo.result.day == snapshot.today.toEpochDay() &&
                 System.currentTimeMillis() - undo.at < UNDO_MILLIS
-            views.setViewVisibility(R.id.widget_undo, if (available) View.VISIBLE else View.GONE)
+        }
+
+        private fun bindUndo(views: RemoteViews, visible: Boolean) {
+            views.setViewVisibility(R.id.widget_undo, if (visible) View.VISIBLE else View.GONE)
             views.setOnClickPendingIntent(
                 R.id.widget_undo,
                 ActionReceiver.widgetButton(context, ActionReceiver.ACTION_UNDO, widgetId),
             )
         }
 
-        private fun count(content: WidgetContent) =
-            if (content.total > 0) "${content.done}/${content.total}" else ""
+        private fun count() = content?.takeIf { it.total > 0 }?.let { "${it.done}/${it.total}" }
 
-        private fun emptyText(context: Context, content: WidgetContent?): String? {
+        private fun emptyText(): String? {
             val id = when {
                 content == null -> R.string.widget_open_app
                 content.remaining.isNotEmpty() -> return null
@@ -230,14 +267,11 @@ class TasksWidgetProvider : AppWidgetProvider() {
             return context.arabic().getString(id)
         }
 
-        fun checkIcon(kind: TaskKind) = when (kind) {
-            TaskKind.ESSENTIAL -> R.drawable.ic_check_essential
-            TaskKind.FLEXIBLE -> R.drawable.ic_check_flexible
-            TaskKind.ONE_TIME -> R.drawable.ic_check_one_time
-            TaskKind.GOAL -> R.drawable.ic_check_goal
-        }
+        private fun dp(value: Int) = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), context.resources.displayMetrics,
+        ).toInt()
 
-        private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
+        private fun openApp(): PendingIntent = PendingIntent.getActivity(
             context,
             0,
             Intent(context, MainActivity::class.java),
@@ -245,3 +279,7 @@ class TasksWidgetProvider : AppWidgetProvider() {
         )
     }
 }
+
+class SmallTasksWidgetProvider : TasksWidgetProvider()
+
+class MediumTasksWidgetProvider : TasksWidgetProvider()
