@@ -41,3 +41,15 @@ flutter build apk --debug
 ```
 
 The Kotlin unit tests run with `gradlew :app:testDebugUnitTest` in `android/`.
+
+## Release signing
+
+Run this once. It asks for a password, creates the key outside the repository
+and writes `android/key.properties`, which Git ignores:
+
+```
+powershell -ExecutionPolicy Bypass -File tool/create_signing_key.ps1
+```
+
+Back up both the key file and the password: installed copies only accept
+updates signed with the same key. Release builds fail while the key is missing.
