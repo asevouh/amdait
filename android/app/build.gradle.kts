@@ -36,6 +36,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // Only the Dart tests need this library; on Android sqflite uses the SQLite of
+    // the system. It would also claim support for ABIs that lack the Flutter engine.
+    packaging {
+        jniLibs.excludes += "**/libsqlite3.so"
+    }
+
     signingConfigs {
         if (keyPropertiesFile.exists()) {
             create("release") {
