@@ -269,7 +269,7 @@ void main() {
     });
   }
 
-  testWidgets('a goal can be finished and reopened from its row', (
+  testWidgets('a goal is finished from its details only and can be reopened', (
     tester,
   ) async {
     final controller = await buildController();
@@ -277,13 +277,14 @@ void main() {
       const TaskDraft(kind: TaskKind.goal, title: 'LaTeX'),
     );
     await pumpApp(tester, controller, _home);
-    await tester.tap(find.byTooltip('أكملت الهدف: LaTeX'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byIcon(Icons.done_all_rounded), findsNothing);
+    await tester.tap(find.text('LaTeX'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أكملت الهدف'));
+    await tester.pumpAndSettle();
     expect(controller.taskById(id)!.isCompleted, isTrue);
     // Finishing is not the same as practicing.
     expect(controller.completionsOf(id), isEmpty);
-    expect(find.byTooltip('أكملت الهدف: LaTeX'), findsNothing);
 
     await tester.tap(find.byType(SnackBarAction));
     await tester.pumpAndSettle();

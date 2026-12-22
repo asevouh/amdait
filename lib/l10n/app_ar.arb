@@ -107,8 +107,6 @@
   "windowLateBody": "انتهى وقت «{title}» الساعة {time}. هل تريد تسجيل إنجازها مع ذلك؟",
   "@windowLateBody": {"placeholders": {"title": {"type": "String"}, "time": {"type": "String"}}},
   "windowConfirm": "تسجيل الإنجاز",
-  "finishGoalNamed": "أكملت الهدف: {title}",
-  "@finishGoalNamed": {"placeholders": {"title": {"type": "String"}}},
   "taskDeleted": "حُذفت «{title}»",
   "@taskDeleted": {"placeholders": {"title": {"type": "String"}}},
   "taskArchived": "أُرشفت «{title}»",

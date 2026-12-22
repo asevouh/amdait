@@ -96,11 +96,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _finish(Task goal) {
-    _holdOrder(AppScope.read(context));
-    TaskActions.finish(context, goal);
-  }
-
   void _markSubtask(Task task, Subtask subtask, bool done) {
     _holdOrder(AppScope.read(context));
     TaskActions.setSubtaskDone(context, task, subtask, done);
@@ -391,7 +386,6 @@ class _HomeScreenState extends State<HomeScreen> {
         onMark: section == HomeSection.unscheduled
             ? null
             : (done) => _mark(task, done),
-        onFinish: section == HomeSection.goals ? () => _finish(task) : null,
         onSubtaskMark: (subtask, done) => _markSubtask(task, subtask, done),
         onToggleExpanded: () => setState(() {
           if (!_expandedTasks.remove(task.id)) _expandedTasks.add(task.id);
