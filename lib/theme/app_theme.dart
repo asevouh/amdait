@@ -1,24 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Palette: ink-dark neutrals, paper-white text and one patina-green accent.
-/// Amber and coral only carry meaning (streaks, due dates).
+import '../domain/task.dart';
+
+/// Palette: blue-tinted dark neutrals in clearly separated steps, a sky-blue
+/// accent, and one hue per kind of task. Amber and coral only carry meaning
+/// (streaks, due dates, destructive actions).
 abstract final class AppColors {
-  static const Color background = Color(0xFF0F1517);
-  static const Color surface = Color(0xFF182022);
-  static const Color surfaceRaised = Color(0xFF212B2E);
-  static const Color divider = Color(0xFF263134);
+  static const Color background = Color(0xFF0A0E15);
+  static const Color sheet = Color(0xFF111723);
+  static const Color surface = Color(0xFF192130);
+  static const Color surfaceRaised = Color(0xFF263145);
+  static const Color divider = Color(0xFF2E3A50);
 
-  static const Color text = Color(0xFFECE8E0);
-  static const Color textSecondary = Color(0xFFA3AEB0);
-  static const Color textTertiary = Color(0xFF849194);
+  static const Color text = Color(0xFFEEF1F6);
+  static const Color textSecondary = Color(0xFFB0BBCB);
+  static const Color textTertiary = Color(0xFF8D9AAE);
 
-  static const Color accent = Color(0xFF8CCBB5);
-  static const Color onAccent = Color(0xFF0F1517);
-  static const Color accentMuted = Color(0xFF24403A);
+  static const Color accent = Color(0xFF7DB4FF);
+  static const Color onAccent = Color(0xFF0B1626);
 
-  static const Color amber = Color(0xFFE0B36A);
-  static const Color coral = Color(0xFFE08F83);
+  static const Color essential = accent;
+  static const Color flexible = Color(0xFFB3A1FF);
+  static const Color oneTime = Color(0xFFF29BC1);
+  static const Color goal = Color(0xFF5FD0D6);
+
+  static const Color amber = Color(0xFFF0BE6B);
+  static const Color coral = Color(0xFFFF9488);
+
+  static Color ofKind(TaskKind kind) => switch (kind) {
+    TaskKind.essential => essential,
+    TaskKind.flexible => flexible,
+    TaskKind.oneTime => oneTime,
+    TaskKind.goal => goal,
+  };
+
+  /// [base] with a hint of [hue], for backgrounds that belong to a kind.
+  static Color tint(Color hue, Color base, double strength) =>
+      Color.alphaBlend(hue.withValues(alpha: strength), base);
 }
 
 abstract final class AppSpacing {
@@ -28,6 +47,7 @@ abstract final class AppSpacing {
   /// Smallest comfortable touch target.
   static const double touch = 48;
   static const double radius = 14;
+  static const double panelRadius = 20;
   static const double sheetRadius = 24;
 }
 
@@ -51,16 +71,23 @@ abstract final class AppTheme {
     systemNavigationBarContrastEnforced: false,
   );
 
-  static ThemeData dark() {
-    const scheme = ColorScheme.dark(
-      primary: AppColors.accent,
+  static final Map<TaskKind, ThemeData> _kindThemes = {};
+
+  /// The app theme with the hue of [kind] in place of the accent.
+  static ThemeData ofKind(TaskKind kind) =>
+      _kindThemes[kind] ??= dark(accent: AppColors.ofKind(kind));
+
+  static ThemeData dark({Color accent = AppColors.accent}) {
+    final accentMuted = AppColors.tint(accent, AppColors.surface, .28);
+    final scheme = ColorScheme.dark(
+      primary: accent,
       onPrimary: AppColors.onAccent,
-      primaryContainer: AppColors.accentMuted,
-      onPrimaryContainer: AppColors.accent,
-      secondary: AppColors.accent,
+      primaryContainer: accentMuted,
+      onPrimaryContainer: accent,
+      secondary: accent,
       onSecondary: AppColors.onAccent,
-      secondaryContainer: AppColors.accentMuted,
-      onSecondaryContainer: AppColors.accent,
+      secondaryContainer: accentMuted,
+      onSecondaryContainer: accent,
       error: AppColors.coral,
       onError: AppColors.onAccent,
       surface: AppColors.background,
@@ -75,7 +102,7 @@ abstract final class AppTheme {
       outlineVariant: AppColors.divider,
       inverseSurface: AppColors.surfaceRaised,
       onInverseSurface: AppColors.text,
-      inversePrimary: AppColors.accent,
+      inversePrimary: accent,
     );
     const textTheme = TextTheme(
       headlineMedium: TextStyle(
@@ -146,12 +173,12 @@ abstract final class AppTheme {
         space: 1,
       ),
       iconTheme: const IconThemeData(color: AppColors.textSecondary, size: 22),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.accent,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: accent,
         foregroundColor: AppColors.onAccent,
         elevation: 2,
         highlightElevation: 2,
-        shape: CircleBorder(),
+        shape: const CircleBorder(),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -169,7 +196,7 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceRaised,
-        selectedColor: AppColors.accentMuted,
+        selectedColor: accentMuted,
         side: BorderSide.none,
         shape: const StadiumBorder(),
         showCheckmark: false,
@@ -199,13 +226,13 @@ abstract final class AppTheme {
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.accent
+              ? accent
               : AppColors.surfaceRaised,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.sheet,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
@@ -237,7 +264,7 @@ abstract final class AppTheme {
         contentTextStyle: base.textTheme.bodyMedium?.copyWith(
           color: AppColors.text,
         ),
-        actionTextColor: AppColors.accent,
+        actionTextColor: accent,
         behavior: SnackBarBehavior.floating,
         elevation: 3,
         shape: rounded,

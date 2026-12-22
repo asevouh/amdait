@@ -234,17 +234,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ? '${tasks.length - doneCount}'
         : '${tasks.length}';
 
-    return [
-      SliverPadding(
-        padding: EdgeInsets.only(
-          top: section == HomeSection.oneTime || section == HomeSection.goals
-              ? 12
-              : 0,
-        ),
-        sliver: SliverToBoxAdapter(
+    final hue = kind == null ? AppColors.textTertiary : AppColors.ofKind(kind);
+    final body = SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
           child: SectionHeader(
             title: section.title(l10n),
-            prominent: kind != null && !section.isDaily,
+            kind: kind,
             count: count,
             collapsed: collapsed,
             onToggle: () => controller.updateSettings(section.toggle),
@@ -262,36 +258,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 : null,
           ),
         ),
-      ),
-      if (!collapsed)
-        if (tasks.isEmpty)
-          SliverToBoxAdapter(
-            child: _EmptySection(
-              hint: section.emptyHint(l10n),
-              onTap: () => _add(kind!),
-            ),
-          )
-        else if (kind == null)
-          SliverList.builder(
-            itemCount: tasks.length,
-            itemBuilder: (context, index) =>
-                _buildTile(section, tasks[index], null),
-          )
-        else
-          SliverReorderableList(
-            itemCount: tasks.length,
-            onReorder: (from, to) => _reorder(section, tasks, from, to),
-            proxyDecorator: (child, _, _) => Material(
-              color: AppColors.surfaceRaised,
-              borderRadius: BorderRadius.circular(AppSpacing.radius),
-              child: child,
-            ),
-            itemBuilder: (context, index) =>
-                ReorderableDelayedDragStartListener(
-                  key: ValueKey(tasks[index].id),
-                  index: index,
-                  child: Material(
-                    type: MaterialType.transparency,
+        if (!collapsed) ...[
+          if (tasks.isEmpty)
+            SliverToBoxAdapter(
+              child: _EmptySection(
+                hint: section.emptyHint(l10n),
+                onTap: () => _add(kind!),
+              ),
+            )
+          else if (kind == null)
+            SliverList.builder(
+              itemCount: tasks.length,
+              itemBuilder: (context, index) =>
+                  _buildTile(section, tasks[index], null),
+            )
+          else
+            SliverReorderableList(
+              itemCount: tasks.length,
+              onReorder: (from, to) => _reorder(section, tasks, from, to),
+              proxyDecorator: (child, _, _) =>
+                  Material(type: MaterialType.transparency, child: child),
+              itemBuilder: (context, index) =>
+                  ReorderableDelayedDragStartListener(
+                    key: ValueKey(tasks[index].id),
+                    index: index,
                     child: _buildTile(
                       section,
                       tasks[index],
@@ -306,8 +296,29 @@ class _HomeScreenState extends State<HomeScreen> {
                           : null,
                     ),
                   ),
-                ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 2)),
+        ],
+      ],
+    );
+
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        sliver: DecoratedSliver(
+          decoration: BoxDecoration(
+            color: AppColors.tint(
+              hue,
+              AppColors.background,
+              kind == null ? .14 : .15,
+            ),
+            borderRadius: BorderRadius.circular(AppSpacing.panelRadius),
           ),
+          sliver: kind == null
+              ? body
+              : Theme(data: AppTheme.ofKind(kind), child: body),
+        ),
+      ),
     ];
   }
 
@@ -334,7 +345,12 @@ class _GroupTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.page, 16, AppSpacing.page, 0),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.page,
+      14,
+      AppSpacing.page,
+      10,
+    ),
     child: Text(title, style: Theme.of(context).textTheme.titleMedium),
   );
 }
@@ -352,12 +368,12 @@ class _EmptySection extends StatelessWidget {
     child: Container(
       alignment: AlignmentDirectional.centerStart,
       constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: Text(
         hint,
         style: Theme.of(
           context,
-        ).textTheme.bodyMedium?.copyWith(color: AppColors.textTertiary),
+        ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
       ),
     ),
   );
@@ -376,9 +392,9 @@ class _Hint extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium?.copyWith(color: AppColors.accent),
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+        color: Theme.of(context).colorScheme.primary,
+      ),
     ),
   );
 }

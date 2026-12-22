@@ -319,7 +319,9 @@ class _DayMark extends StatelessWidget {
         // A done day is already filled with the accent, so its today ring
         // needs a gap to stay visible.
         ? Border.all(
-            color: filled ? AppColors.text : AppColors.accent,
+            color: filled
+                ? AppColors.text
+                : Theme.of(context).colorScheme.primary,
             width: 2,
           )
         : state == CalendarDayState.missed
@@ -340,7 +342,7 @@ class _DayMark extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: filled ? AppColors.accent : null,
+              color: filled ? Theme.of(context).colorScheme.primary : null,
               border: border,
             ),
           ),

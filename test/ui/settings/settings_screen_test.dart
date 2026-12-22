@@ -20,9 +20,21 @@ void main() {
 
   Future<void> tapText(WidgetTester tester, String text) async {
     await tester.scrollUntilVisible(find.text(text), 200);
+    // Rows of one panel are built together, also while still off screen.
+    await tester.ensureVisible(find.text(text));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(text));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the snooze length can be chosen', (tester) async {
+    final controller = await openController(native);
+    await pumpApp(tester, controller, const SettingsScreen());
+    expect(controller.settings.snoozeMinutes, 60);
+    await tapText(tester, '10 دقائق');
+    expect(controller.settings.snoozeMinutes, 10);
+    await closeApp(tester, controller);
+  });
 
   testWidgets('choosing a mode asks for the permission', (tester) async {
     final controller = await openController(native);

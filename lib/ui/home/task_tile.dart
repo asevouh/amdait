@@ -6,7 +6,7 @@ import '../../state/app_controller.dart';
 import '../../theme/app_theme.dart';
 import '../common/formatting.dart';
 import '../common/mark_control.dart';
-import '../icons/task_icon.dart';
+import '../common/panel.dart';
 
 /// One task on the main screen, with its subtasks unfolded on demand.
 class TaskTile extends StatelessWidget {
@@ -41,13 +41,13 @@ class TaskTile extends StatelessWidget {
     final dimmed = (done && task.kind != TaskKind.goal) || onMark == null;
     final meta = _meta(context, controller, done);
 
-    return Column(
+    final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         InkWell(
           onTap: onOpen,
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
+            padding: const EdgeInsetsDirectional.only(start: 2, end: 6),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: AppSpacing.touch),
               child: Row(
@@ -65,12 +65,10 @@ class TaskTile extends StatelessWidget {
                     )
                   else
                     const SizedBox(width: 12),
-                  Icon(
-                    taskIcon(task.kind, task.icon),
-                    size: 20,
-                    color: dimmed
-                        ? AppColors.textTertiary
-                        : AppColors.textSecondary,
+                  TaskIconTile(
+                    kind: task.kind,
+                    iconKey: task.icon,
+                    dimmed: dimmed,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -119,6 +117,20 @@ class TaskTile extends StatelessWidget {
                   : (done) => onSubtaskMark(subtask, done),
             ),
       ],
+    );
+    // A finished task sinks into the panel while open ones stand out.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+      child: Material(
+        color: AppColors.tint(
+          AppColors.ofKind(task.kind),
+          AppColors.surfaceRaised,
+          .1,
+        ).withValues(alpha: dimmed ? .35 : 1),
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        clipBehavior: Clip.antiAlias,
+        child: content,
+      ),
     );
   }
 
@@ -254,7 +266,7 @@ class _SubtaskRow extends StatelessWidget {
       onTap: onChanged == null ? null : () => onChanged(!done),
       excludeFromSemantics: true,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 42, end: 20),
+        padding: const EdgeInsetsDirectional.only(start: 34, end: 14),
         child: Row(
           children: [
             MarkControl(

@@ -45,13 +45,17 @@ class WeekdayPicker extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? AppColors.accentMuted : null,
+                color: selected
+                    ? Theme.of(context).colorScheme.primaryContainer
+                    : null,
               ),
               child: FittedBox(
                 child: Text(
                   Dates.weekdayInitial(context, weekday),
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: selected ? AppColors.accent : AppColors.textTertiary,
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : AppColors.textTertiary,
                   ),
                 ),
               ),

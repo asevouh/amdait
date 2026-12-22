@@ -11,7 +11,7 @@ import '../common/app_sheet.dart';
 import '../common/formatting.dart';
 import '../common/mark_control.dart';
 import '../common/task_actions.dart';
-import '../icons/task_icon.dart';
+import '../common/panel.dart';
 import 'month_calendar.dart';
 
 /// Shows everything about a task, with its actions and history.
@@ -77,23 +77,26 @@ class _TaskDetailsState extends State<_TaskDetails> {
     }
 
     final maxHeight = MediaQuery.sizeOf(context).height * _maxHeightFactor;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SheetHandle(),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(top: 8, bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: _content(context, controller, task),
+    return Theme(
+      data: AppTheme.ofKind(task.kind),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 8, bottom: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _content(context, controller, task),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -115,7 +118,7 @@ class _TaskDetailsState extends State<_TaskDetails> {
     return [
       inset(_Header(task: task, controller: controller)),
       const SizedBox(height: 16),
-      _actions(context, controller, task),
+      _panel(_actions(context, controller, task), vertical: 6),
       if (task.isCompleted) ...[
         const SizedBox(height: 16),
         inset(
@@ -130,41 +133,43 @@ class _TaskDetailsState extends State<_TaskDetails> {
         inset(_PracticeButton(goal: task, controller: controller)),
       ],
       if (task.notes.isNotEmpty) ...[
-        const SizedBox(height: 20),
-        inset(_SectionTitle(l10n.editorNotes)),
-        const SizedBox(height: 4),
-        inset(
-          SelectableText(
-            task.notes,
-            style: Theme.of(context).textTheme.bodyLarge,
+        const SizedBox(height: 12),
+        _panel(
+          inset(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 4,
+              children: [
+                _SectionTitle(l10n.editorNotes),
+                SelectableText(
+                  task.notes,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ],
+            ),
           ),
         ),
       ],
-      if (task.hasSubtasks) ..._subtasks(context, controller, task),
+      if (task.hasSubtasks) ...[
+        const SizedBox(height: 12),
+        _panel(Column(children: _subtasks(context, controller, task))),
+      ],
       if (isDaily && controller.settings.showStreaks && task.showStreak) ...[
-        const SizedBox(height: 20),
-        inset(_Streaks(task: task, controller: controller)),
+        const SizedBox(height: 12),
+        _panel(inset(_Streaks(task: task, controller: controller))),
       ],
       if (isGoal) ...[
-        const SizedBox(height: 20),
-        inset(_Practice(goal: task, controller: controller)),
+        const SizedBox(height: 12),
+        _panel(inset(_Practice(goal: task, controller: controller))),
       ],
       if (isDaily || isGoal) ...[
-        const SizedBox(height: 16),
-        const Divider(indent: AppSpacing.page, endIndent: AppSpacing.page),
-        const SizedBox(height: 8),
-        // Narrower margins keep the day cells comfortable on small phones.
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: _calendar(context, controller, task),
-        ),
+        const SizedBox(height: 12),
+        _panel(_calendar(context, controller, task), vertical: 10),
       ],
       if (isGoal && !task.isCompleted && !task.isArchived) ...[
-        const SizedBox(height: 16),
-        const Divider(indent: AppSpacing.page, endIndent: AppSpacing.page),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         inset(
-          TextButton.icon(
+          OutlinedButton.icon(
             onPressed: () =>
                 _leave((screen) => TaskActions.finish(screen, task)),
             icon: const Icon(Icons.emoji_flags_rounded),
@@ -174,6 +179,12 @@ class _TaskDetailsState extends State<_TaskDetails> {
       ],
     ];
   }
+
+  Widget _panel(Widget child, {double vertical = 14}) => Panel(
+    margin: const EdgeInsets.symmetric(horizontal: 12),
+    padding: EdgeInsets.symmetric(vertical: vertical),
+    child: SizedBox(width: double.infinity, child: child),
+  );
 
   Widget _actions(BuildContext context, AppController controller, Task task) {
     final l10n = context.l10n;
@@ -218,7 +229,7 @@ class _TaskDetailsState extends State<_TaskDetails> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Large text gets a second row instead of crushed labels.
@@ -252,7 +263,6 @@ class _TaskDetailsState extends State<_TaskDetails> {
     final enabled =
         !task.isArchived && (start == null || start <= controller.today);
     return [
-      const SizedBox(height: 20),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         child: Row(
@@ -391,10 +401,10 @@ class _Header extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                taskIcon(task.kind, task.icon),
-                size: 26,
-                color: AppColors.accent,
+              child: TaskIconTile(
+                kind: task.kind,
+                iconKey: task.icon,
+                size: 40,
               ),
             ),
             const SizedBox(width: 12),

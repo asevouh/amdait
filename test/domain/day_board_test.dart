@@ -42,6 +42,7 @@ void main() {
     expect(ids(result.oneTime), [3]);
     expect(ids(result.goals), [4]);
     expect((result.dailyDone, result.dailyTotal), (1, 2));
+    expect(result.essentialTotal + result.flexibleTotal, result.dailyTotal);
   });
 
   test('unfinished daily tasks do not accumulate on later days', () {

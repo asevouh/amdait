@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/task.dart';
 import '../../theme/app_theme.dart';
 import '../common/formatting.dart';
+import '../common/panel.dart';
 
 /// Title row of a group. Tapping it folds the group; the plus adds to it.
 class SectionHeader extends StatelessWidget {
@@ -13,7 +15,7 @@ class SectionHeader extends StatelessWidget {
     this.count,
     this.onAdd,
     this.trailing,
-    this.prominent = false,
+    this.kind,
   });
 
   final String title;
@@ -23,8 +25,9 @@ class SectionHeader extends StatelessWidget {
   final VoidCallback? onAdd;
   final Widget? trailing;
 
-  /// Main sections are larger than the groups nested in them.
-  final bool prominent;
+  /// Kind whose icon and colour identify the section. Null for the quieter
+  /// groups that only list tasks of other days.
+  final TaskKind? kind;
 
   @override
   Widget build(BuildContext context) {
@@ -42,21 +45,22 @@ class SectionHeader extends StatelessWidget {
             child: InkWell(
               onTap: onToggle,
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppSpacing.page,
-                  end: 8,
-                ),
+                padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     minHeight: AppSpacing.touch,
                   ),
                   child: Row(
                     children: [
+                      if (kind != null) ...[
+                        TaskIconTile(kind: kind!, size: 30),
+                        const SizedBox(width: 10),
+                      ],
                       Flexible(
                         child: ExcludeSemantics(
                           child: Text(
                             title,
-                            style: prominent
+                            style: kind != null
                                 ? text.titleMedium
                                 : text.titleSmall?.copyWith(
                                     color: AppColors.textSecondary,
@@ -67,12 +71,7 @@ class SectionHeader extends StatelessWidget {
                       if (count != null)
                         Padding(
                           padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: Text(
-                            count!,
-                            style: text.labelMedium?.copyWith(
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
+                          child: _Count(count!),
                         ),
                       const SizedBox(width: 2),
                       AnimatedRotation(
@@ -82,7 +81,7 @@ class SectionHeader extends StatelessWidget {
                         child: const Icon(
                           Icons.expand_more_rounded,
                           size: 20,
-                          color: AppColors.textTertiary,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ],
@@ -103,8 +102,32 @@ class SectionHeader extends StatelessWidget {
               height: AppSpacing.touch,
             ),
           ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
       ],
+    );
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: .18),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium?.copyWith(color: scheme.primary),
+      ),
     );
   }
 }

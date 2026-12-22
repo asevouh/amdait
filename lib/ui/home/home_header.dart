@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/day_board.dart';
+import '../../domain/task.dart';
 import '../../state/app_controller.dart';
 import '../../theme/app_theme.dart';
 import '../common/formatting.dart';
+import '../common/panel.dart';
 
 /// Date, phrase of the day and today's progress.
 class HomeHeader extends StatelessWidget {
@@ -33,7 +36,9 @@ class HomeHeader extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.appName,
-                  style: text.titleSmall?.copyWith(color: AppColors.accent),
+                  style: text.titleSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ),
               // Aligns the icons, not their touch targets, with the margin.
@@ -65,22 +70,22 @@ class HomeHeader extends StatelessWidget {
               ),
             ],
           ),
-          if (quote != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                quote!,
-                style: text.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+          if (quote != null || board.dailyTotal > 0)
+            Panel(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.all(16),
+              color: AppColors.tint(
+                AppColors.accent,
+                AppColors.background,
+                .16,
               ),
-            ),
-          if (board.dailyTotal > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: _DayProgress(
-                done: board.dailyDone,
-                total: board.dailyTotal,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  if (quote != null) Text(quote!, style: text.bodyLarge),
+                  if (board.dailyTotal > 0) _DayProgress(board: board),
+                ],
               ),
             ),
         ],
@@ -90,14 +95,14 @@ class HomeHeader extends StatelessWidget {
 }
 
 class _DayProgress extends StatelessWidget {
-  const _DayProgress({required this.done, required this.total});
+  const _DayProgress({required this.board});
 
-  final int done;
-  final int total;
+  final DayBoard board;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final (done, total) = (board.dailyDone, board.dailyTotal);
     final complete = done == total;
     return Semantics(
       label: l10n.dailyProgressLabel(done, total),
@@ -106,23 +111,40 @@ class _DayProgress extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: done.toDouble()),
-            duration: AppDurations.medium,
-            curve: Curves.easeOut,
-            builder: (context, value, _) => CustomPaint(
-              size: const Size(double.infinity, 6),
-              painter: _SegmentsPainter(
-                done: value,
-                total: total,
-                direction: Directionality.of(context),
-              ),
-            ),
+          // Each kind of daily task has its own colour and share of the bar.
+          Row(
+            spacing: 4,
+            children: [
+              for (final (kind, kindDone, kindTotal) in [
+                (TaskKind.essential, board.essentialDone, board.essentialTotal),
+                (TaskKind.flexible, board.flexibleDone, board.flexibleTotal),
+              ])
+                if (kindTotal > 0)
+                  Expanded(
+                    flex: kindTotal,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: kindDone.toDouble()),
+                      duration: AppDurations.medium,
+                      curve: Curves.easeOut,
+                      builder: (context, value, _) => CustomPaint(
+                        size: const Size(double.infinity, 8),
+                        painter: _SegmentsPainter(
+                          done: value,
+                          total: kindTotal,
+                          color: AppColors.ofKind(kind),
+                          direction: Directionality.of(context),
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
           ),
           Text(
             complete ? l10n.dailyAllDone : l10n.dailyProgress(done, total),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: complete ? AppColors.accent : AppColors.textSecondary,
+              color: complete
+                  ? Theme.of(context).colorScheme.primary
+                  : AppColors.textSecondary,
             ),
           ),
         ],
@@ -131,16 +153,18 @@ class _DayProgress extends StatelessWidget {
   }
 }
 
-/// One segment per daily task, filled from the reading start.
+/// One segment per task, filled from the reading start.
 class _SegmentsPainter extends CustomPainter {
   const _SegmentsPainter({
     required this.done,
     required this.total,
+    required this.color,
     required this.direction,
   });
 
   final double done;
   final int total;
+  final Color color;
   final TextDirection direction;
 
   @override
@@ -151,7 +175,7 @@ class _SegmentsPainter extends CustomPainter {
         ..scale(-1, 1);
     }
     // Past this many tasks segments get too thin to read.
-    final segments = total <= 20 ? total : 1;
+    final segments = total <= 12 ? total : 1;
     final gap = segments == 1 ? 0.0 : 4.0;
     final width = (size.width - gap * (segments - 1)) / segments;
     final filled = done / total * segments;
@@ -161,7 +185,7 @@ class _SegmentsPainter extends CustomPainter {
       final rect = Rect.fromLTWH(left, 0, width, size.height);
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, radius),
-        Paint()..color = AppColors.surfaceRaised,
+        Paint()..color = color.withValues(alpha: .24),
       );
       final fraction = (filled - i).clamp(0.0, 1.0);
       if (fraction > 0) {
@@ -170,7 +194,7 @@ class _SegmentsPainter extends CustomPainter {
             Rect.fromLTWH(left, 0, width * fraction, size.height),
             radius,
           ),
-          Paint()..color = AppColors.accent,
+          Paint()..color = color,
         );
       }
     }

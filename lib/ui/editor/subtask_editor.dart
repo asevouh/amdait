@@ -187,12 +187,12 @@ class _SubtaskEditorState extends State<SubtaskEditor> {
           ),
           Row(
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 36,
                 child: Icon(
                   Icons.add_rounded,
                   size: 20,
-                  color: AppColors.accent,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
               Expanded(

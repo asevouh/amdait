@@ -100,7 +100,11 @@ class _MarkControlState extends State<MarkControl>
           child: Center(
             child: CustomPaint(
               size: Size.square(widget.size),
-              painter: _MarkPainter(_controller, widget.shape),
+              painter: _MarkPainter(
+                _controller,
+                widget.shape,
+                Theme.of(context).colorScheme.primary,
+              ),
             ),
           ),
         ),
@@ -110,10 +114,12 @@ class _MarkControlState extends State<MarkControl>
 }
 
 class _MarkPainter extends CustomPainter {
-  _MarkPainter(this.progress, this.shape) : super(repaint: progress);
+  _MarkPainter(this.progress, this.shape, this.color)
+    : super(repaint: progress);
 
   final Animation<double> progress;
   final MarkShape shape;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -135,11 +141,7 @@ class _MarkPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round
-      ..color = Color.lerp(
-        shape == MarkShape.ring ? AppColors.accent : AppColors.textTertiary,
-        AppColors.accent,
-        t,
-      )!;
+      ..color = color;
 
     if (t < 1) {
       switch (shape) {
@@ -153,10 +155,7 @@ class _MarkPainter extends CustomPainter {
       }
     }
     if (t > 0) {
-      canvas.drawPath(
-        outline,
-        Paint()..color = AppColors.accent.withValues(alpha: t),
-      );
+      canvas.drawPath(outline, Paint()..color = color.withValues(alpha: t));
       _paintTick(canvas, size, t);
     }
   }
@@ -172,11 +171,11 @@ class _MarkPainter extends CustomPainter {
   void _paintPlus(Canvas canvas, Size size, Paint paint, double scale) {
     canvas.drawOval(
       (Offset.zero & size).deflate(1),
-      Paint()..color = AppColors.surfaceRaised,
+      Paint()..color = color.withValues(alpha: .18),
     );
     final center = size.center(Offset.zero);
     final arm = size.width * .22 * scale;
-    paint.color = AppColors.accent;
+    paint.color = color;
     canvas
       ..drawLine(center.translate(-arm, 0), center.translate(arm, 0), paint)
       ..drawLine(center.translate(0, -arm), center.translate(0, arm), paint);
@@ -202,5 +201,6 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter oldDelegate) => oldDelegate.shape != shape;
+  bool shouldRepaint(_MarkPainter oldDelegate) =>
+      oldDelegate.shape != shape || oldDelegate.color != color;
 }

@@ -138,11 +138,14 @@ class _IconPickerState extends State<_IconPicker> {
             minTileHeight: 56,
             leading: Icon(
               taskIcon(widget.kind, null),
-              color: isDefault ? AppColors.accent : null,
+              color: isDefault ? Theme.of(context).colorScheme.primary : null,
             ),
             title: Text(l10n.iconsDefault),
             trailing: isDefault
-                ? const Icon(Icons.check_rounded, color: AppColors.accent)
+                ? Icon(
+                    Icons.check_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
                 : null,
             onTap: () => _pick(null),
           ),
@@ -195,7 +198,9 @@ class _IconPickerState extends State<_IconPicker> {
           excludeSemantics: true,
           onTap: () => _pick(icon.key),
           child: Material(
-            color: selected ? AppColors.accentMuted : Colors.transparent,
+            color: selected
+                ? Theme.of(context).colorScheme.primaryContainer
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(AppSpacing.radius),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -203,7 +208,9 @@ class _IconPickerState extends State<_IconPicker> {
               child: Icon(
                 icon.icon,
                 size: 26,
-                color: selected ? AppColors.accent : AppColors.text,
+                color: selected
+                    ? Theme.of(context).colorScheme.primary
+                    : AppColors.text,
               ),
             ),
           ),

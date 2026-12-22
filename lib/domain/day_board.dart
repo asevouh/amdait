@@ -11,8 +11,10 @@ class DayBoard {
     required this.oneTime,
     required this.upcoming,
     required this.goals,
-    required this.dailyDone,
-    required this.dailyTotal,
+    required this.essentialDone,
+    required this.essentialTotal,
+    required this.flexibleDone,
+    required this.flexibleTotal,
   });
 
   /// [completions] maps a task id to the epoch days in its completion log.
@@ -78,9 +80,6 @@ class DayBoard {
       return order != 0 ? order : byPosition(a, b);
     });
 
-    final daily = [...essential, ...flexible];
-    final dailyDone = daily.where(isDoneToday).length;
-
     List<Task> arrange(List<Task> list, bool Function(Task) isDone) =>
         switch (settings.completedDisplay) {
           CompletedDisplay.inPlace => list,
@@ -98,8 +97,10 @@ class DayBoard {
       oneTime: arrange(oneTime, (task) => task.isCompleted),
       upcoming: upcoming,
       goals: goals,
-      dailyDone: dailyDone,
-      dailyTotal: daily.length,
+      essentialDone: essential.where(isDoneToday).length,
+      essentialTotal: essential.length,
+      flexibleDone: flexible.where(isDoneToday).length,
+      flexibleTotal: flexible.length,
     );
   }
 
@@ -115,6 +116,11 @@ class DayBoard {
   /// One-time tasks whose start day has not come yet.
   final List<Task> upcoming;
   final List<Task> goals;
-  final int dailyDone;
-  final int dailyTotal;
+  final int essentialDone;
+  final int essentialTotal;
+  final int flexibleDone;
+  final int flexibleTotal;
+
+  int get dailyDone => essentialDone + flexibleDone;
+  int get dailyTotal => essentialTotal + flexibleTotal;
 }

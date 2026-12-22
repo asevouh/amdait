@@ -67,6 +67,9 @@ class _TaskEditorState extends State<_TaskEditor> {
   bool _saving = false;
   String? _lastAdded;
 
+  /// The state sits above the theme it builds, so it reads the hue directly.
+  ColorScheme get _scheme => AppTheme.ofKind(_kind).colorScheme;
+
   bool get _isNew => widget.taskId == null;
 
   @override
@@ -240,106 +243,113 @@ class _TaskEditorState extends State<_TaskEditor> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_saving) _confirmDiscard();
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSpacing.page,
-              end: 8,
-              top: 8,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _isNew ? l10n.editorNewTitle : l10n.editorEditTitle,
-                    style: text.titleSmall?.copyWith(
-                      color: AppColors.textSecondary,
+      child: Theme(
+        data: AppTheme.ofKind(_kind),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.page,
+                end: 8,
+                top: 8,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _isNew ? l10n.editorNewTitle : l10n.editorEditTitle,
+                      style: text.titleSmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  tooltip: l10n.close,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildTitleRow(),
-                  const SizedBox(height: 12),
-                  _buildKinds(),
-                  const SizedBox(height: 4),
-                  if (_kind.isDaily)
-                    WeekdayPicker(
-                      value: _weekdays,
-                      firstWeekday: AppScope.of(context).settings.firstWeekday,
-                      onChanged: (value) => setState(() => _weekdays = value),
-                    ),
-                  if (_kind == TaskKind.oneTime) _buildDueChips(),
-                  if (_showSubtasks) ...[
-                    _label(
-                      _kind == TaskKind.goal
-                          ? l10n.editorStages
-                          : l10n.editorSubtasks,
-                    ),
-                    SubtaskEditor(
-                      controller: _subtasks,
-                      kind: _kind,
-                      autofocus: _isNew && _subtasks.isEmpty,
-                    ),
-                  ],
-                  if (_showMore) ..._buildDetails(),
-                  if (!_showSubtasks || !_showMore) _buildExpanders(),
-                  const SizedBox(height: 8),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    tooltip: l10n.close,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              4,
-              AppSpacing.page,
-              12,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                if (error != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      error,
-                      style: text.bodySmall?.copyWith(color: AppColors.coral),
-                    ),
-                  )
-                else if (_lastAdded != null && _title.text.isEmpty)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      l10n.editorAdded(_lastAdded!),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(color: AppColors.accent),
-                    ),
-                  ),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(_isNew ? l10n.add : l10n.save),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
                 ),
-              ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildTitleRow(),
+                    const SizedBox(height: 12),
+                    _buildKinds(),
+                    const SizedBox(height: 4),
+                    if (_kind.isDaily)
+                      WeekdayPicker(
+                        value: _weekdays,
+                        firstWeekday: AppScope.of(
+                          context,
+                        ).settings.firstWeekday,
+                        onChanged: (value) => setState(() => _weekdays = value),
+                      ),
+                    if (_kind == TaskKind.oneTime) _buildDueChips(),
+                    if (_showSubtasks) ...[
+                      _label(
+                        _kind == TaskKind.goal
+                            ? l10n.editorStages
+                            : l10n.editorSubtasks,
+                      ),
+                      SubtaskEditor(
+                        controller: _subtasks,
+                        kind: _kind,
+                        autofocus: _isNew && _subtasks.isEmpty,
+                      ),
+                    ],
+                    if (_showMore) ..._buildDetails(),
+                    if (!_showSubtasks || !_showMore) _buildExpanders(),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                4,
+                AppSpacing.page,
+                12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  if (error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        error,
+                        style: text.bodySmall?.copyWith(color: AppColors.coral),
+                      ),
+                    )
+                  else if (_lastAdded != null && _title.text.isEmpty)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.editorAdded(_lastAdded!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(color: _scheme.primary),
+                      ),
+                    ),
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(_isNew ? l10n.add : l10n.save),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -353,14 +363,14 @@ class _TaskEditorState extends State<_TaskEditor> {
         Tooltip(
           message: l10n.editorIcon,
           child: Material(
-            color: AppColors.surfaceRaised,
+            color: _scheme.primaryContainer,
             borderRadius: BorderRadius.circular(AppSpacing.radius),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: _pickIcon,
               child: SizedBox.square(
                 dimension: 50,
-                child: Icon(taskIcon(_kind, _icon), color: AppColors.accent),
+                child: Icon(taskIcon(_kind, _icon), color: _scheme.primary),
               ),
             ),
           ),
@@ -401,10 +411,20 @@ class _TaskEditorState extends State<_TaskEditor> {
     spacing: 8,
     children: [
       for (final kind in TaskKind.values)
-        ChoiceChip(
-          label: Text(kind.label(context.l10n)),
-          selected: _kind == kind,
-          onSelected: (_) => setState(() => _kind = kind),
+        Theme(
+          data: AppTheme.ofKind(kind),
+          child: Builder(
+            builder: (context) => ChoiceChip(
+              avatar: Icon(
+                defaultIcon(kind),
+                size: 18,
+                color: AppColors.ofKind(kind),
+              ),
+              label: Text(kind.label(context.l10n)),
+              selected: _kind == kind,
+              onSelected: (_) => setState(() => _kind = kind),
+            ),
+          ),
         ),
     ],
   );
@@ -438,7 +458,7 @@ class _TaskEditorState extends State<_TaskEditor> {
           avatar: Icon(
             Icons.event_rounded,
             size: 18,
-            color: isCustom ? AppColors.accent : AppColors.textSecondary,
+            color: isCustom ? _scheme.primary : AppColors.textSecondary,
           ),
           label: Text(
             isCustom
@@ -635,9 +655,9 @@ class _OptionRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: AppColors.accent),
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
           ),
           if (onClear != null)

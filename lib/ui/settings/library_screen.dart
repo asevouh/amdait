@@ -8,7 +8,7 @@ import '../common/feedback.dart';
 import '../common/formatting.dart';
 import '../common/task_actions.dart';
 import '../details/task_details_sheet.dart';
-import '../icons/task_icon.dart';
+import '../common/panel.dart';
 
 /// Finished and archived tasks, out of the way of the daily board.
 class LibraryScreen extends StatelessWidget {
@@ -120,40 +120,40 @@ class _TaskRow extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsetsDirectional.only(
-      start: AppSpacing.page,
-      end: 8,
-    ),
-    horizontalTitleGap: 12,
-    minTileHeight: 64,
-    leading: Icon(taskIcon(task.kind, task.icon)),
-    title: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-    subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-    onTap: onTap,
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: context.l10n.libraryRestore,
-          color: AppColors.accent,
-          icon: const Icon(Icons.replay_rounded),
-          onPressed: onRestore,
-        ),
-        PopupMenuButton<void>(
-          tooltip: context.l10n.libraryMore,
-          icon: const Icon(Icons.more_vert_rounded),
-          itemBuilder: (context) => [
-            PopupMenuItem<void>(
-              onTap: onDelete,
-              child: Text(
-                context.l10n.libraryDelete,
-                style: const TextStyle(color: AppColors.coral),
+  Widget build(BuildContext context) => Panel(
+    margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+    child: ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+      horizontalTitleGap: 12,
+      minTileHeight: 64,
+      leading: TaskIconTile(kind: task.kind, iconKey: task.icon, size: 40),
+      title: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+      onTap: onTap,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: context.l10n.libraryRestore,
+            color: Theme.of(context).colorScheme.primary,
+            icon: const Icon(Icons.replay_rounded),
+            onPressed: onRestore,
+          ),
+          PopupMenuButton<void>(
+            tooltip: context.l10n.libraryMore,
+            icon: const Icon(Icons.more_vert_rounded),
+            itemBuilder: (context) => [
+              PopupMenuItem<void>(
+                onTap: onDelete,
+                child: Text(
+                  context.l10n.libraryDelete,
+                  style: const TextStyle(color: AppColors.coral),
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
