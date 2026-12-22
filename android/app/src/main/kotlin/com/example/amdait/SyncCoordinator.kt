@@ -13,7 +13,7 @@ import java.time.ZoneId
 import java.util.concurrent.Executors
 
 /**
- * Brings notifications and alarms in line with the database. All
+ * Brings notifications, alarms and widgets in line with the database. All
  * native database work runs on one thread so that it never overlaps.
  */
 object SyncCoordinator {
@@ -54,6 +54,7 @@ object SyncCoordinator {
             TaskNotifications(context).apply(snapshot, now, zone)
         }
         scheduleAlarms(context, snapshot, now, zone)
+        TasksWidgetProvider.updateAll(context, snapshot)
     }
 
     private fun scheduleAlarms(context: Context, snapshot: Snapshot?, now: Long, zone: ZoneId) {
