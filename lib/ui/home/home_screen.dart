@@ -18,6 +18,7 @@ import '../settings/settings_screen.dart';
 import 'home_header.dart';
 import 'home_section.dart';
 import 'section_header.dart';
+import 'settings_button.dart';
 import 'task_tile.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -178,14 +179,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           isSelected: arranging,
                           icon: const Icon(Icons.swap_vert_rounded),
                         ),
-                      IconButton(
-                        onPressed: () => Navigator.of(context).push(
+                      SettingsButton(
+                        onOpen: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => const SettingsScreen(),
                           ),
                         ),
-                        tooltip: l10n.settings,
-                        icon: const Icon(Icons.tune_rounded),
                       ),
                     ],
                   ),
