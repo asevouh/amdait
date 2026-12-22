@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/day_board.dart';
-import '../../domain/task.dart';
 import '../../state/app_controller.dart';
 import '../../theme/app_theme.dart';
 import '../common/formatting.dart';
@@ -111,33 +110,25 @@ class _DayProgress extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          // Each kind of daily task has its own colour and share of the bar.
-          Row(
-            spacing: 4,
-            children: [
-              for (final (kind, kindDone, kindTotal) in [
-                (TaskKind.essential, board.essentialDone, board.essentialTotal),
-                (TaskKind.flexible, board.flexibleDone, board.flexibleTotal),
-              ])
-                if (kindTotal > 0)
-                  Expanded(
-                    flex: kindTotal,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: kindDone.toDouble()),
-                      duration: AppDurations.medium,
-                      curve: Curves.easeOut,
-                      builder: (context, value, _) => CustomPaint(
-                        size: const Size(double.infinity, 8),
-                        painter: _SegmentsPainter(
-                          done: value,
-                          total: kindTotal,
-                          color: AppColors.ofKind(kind),
-                          direction: Directionality.of(context),
-                        ),
-                      ),
-                    ),
-                  ),
-            ],
+          TweenAnimationBuilder<Offset>(
+            // Both counts move together, so they travel as one value.
+            tween: Tween(
+              end: Offset(
+                board.essentialDone.toDouble(),
+                board.flexibleDone.toDouble(),
+              ),
+            ),
+            duration: AppDurations.medium,
+            curve: Curves.easeOut,
+            builder: (context, value, _) => CustomPaint(
+              size: const Size(double.infinity, 8),
+              painter: _SegmentsPainter(
+                essentialDone: value.dx,
+                flexibleDone: value.dy,
+                total: total,
+                direction: Directionality.of(context),
+              ),
+            ),
           ),
           Text(
             complete ? l10n.dailyAllDone : l10n.dailyProgress(done, total),
@@ -153,18 +144,19 @@ class _DayProgress extends StatelessWidget {
   }
 }
 
-/// One segment per task, filled from the reading start.
+/// One segment per task. Whatever is done fills the bar without gaps from the
+/// reading start: essential tasks first, then flexible ones in their colour.
 class _SegmentsPainter extends CustomPainter {
   const _SegmentsPainter({
-    required this.done,
+    required this.essentialDone,
+    required this.flexibleDone,
     required this.total,
-    required this.color,
     required this.direction,
   });
 
-  final double done;
+  final double essentialDone;
+  final double flexibleDone;
   final int total;
-  final Color color;
   final TextDirection direction;
 
   @override
@@ -178,29 +170,47 @@ class _SegmentsPainter extends CustomPainter {
     final segments = total <= 12 ? total : 1;
     final gap = segments == 1 ? 0.0 : 4.0;
     final width = (size.width - gap * (segments - 1)) / segments;
-    final filled = done / total * segments;
     final radius = Radius.circular(size.height / 2);
+    final perSegment = total / segments;
+    final parts = [
+      (0.0, essentialDone, AppColors.essential),
+      (essentialDone, essentialDone + flexibleDone, AppColors.flexible),
+    ];
     for (var i = 0; i < segments; i++) {
       final left = i * (width + gap);
-      final rect = Rect.fromLTWH(left, 0, width, size.height);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, radius),
-        Paint()..color = color.withValues(alpha: .24),
+      final track = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, 0, width, size.height),
+        radius,
       );
-      final fraction = (filled - i).clamp(0.0, 1.0);
-      if (fraction > 0) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(left, 0, width * fraction, size.height),
-            radius,
+      canvas
+        ..save()
+        ..clipRRect(track)
+        ..drawRRect(
+          track,
+          Paint()..color = AppColors.textTertiary.withValues(alpha: .3),
+        );
+      for (final (from, to, color) in parts) {
+        final start = (from / perSegment - i).clamp(0.0, 1.0);
+        final end = (to / perSegment - i).clamp(0.0, 1.0);
+        if (end <= start) continue;
+        canvas.drawRect(
+          Rect.fromLTRB(
+            left + width * start,
+            0,
+            left + width * end,
+            size.height,
           ),
           Paint()..color = color,
         );
       }
+      canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(_SegmentsPainter old) =>
-      old.done != done || old.total != total || old.direction != direction;
+  bool shouldRepaint(_SegmentsPainter oldDelegate) =>
+      oldDelegate.essentialDone != essentialDone ||
+      oldDelegate.flexibleDone != flexibleDone ||
+      oldDelegate.total != total ||
+      oldDelegate.direction != direction;
 }
