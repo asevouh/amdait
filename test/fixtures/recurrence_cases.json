@@ -1,0 +1,511 @@
+[
+  {
+    "name": "every day from the start day",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 127,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-05-31",
+        "due": false
+      },
+      {
+        "day": "2026-06-01",
+        "due": true
+      },
+      {
+        "day": "2026-06-07",
+        "due": true
+      },
+      {
+        "day": "2027-01-15",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "selected weekdays: Monday, Wednesday and Sunday",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 69,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-06-01",
+        "due": true
+      },
+      {
+        "day": "2026-06-02",
+        "due": false
+      },
+      {
+        "day": "2026-06-03",
+        "due": true
+      },
+      {
+        "day": "2026-06-04",
+        "due": false
+      },
+      {
+        "day": "2026-06-05",
+        "due": false
+      },
+      {
+        "day": "2026-06-06",
+        "due": false
+      },
+      {
+        "day": "2026-06-07",
+        "due": true
+      },
+      {
+        "day": "2026-06-08",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "start day in the middle of a week",
+    "startDay": "2026-06-03",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-03",
+        "weekdays": 3,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-06-01",
+        "due": false
+      },
+      {
+        "day": "2026-06-02",
+        "due": false
+      },
+      {
+        "day": "2026-06-03",
+        "due": false
+      },
+      {
+        "day": "2026-06-08",
+        "due": true
+      },
+      {
+        "day": "2026-06-09",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "end day is inclusive",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 127,
+        "endDay": "2026-06-05"
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-06-04",
+        "due": true
+      },
+      {
+        "day": "2026-06-05",
+        "due": true
+      },
+      {
+        "day": "2026-06-06",
+        "due": false
+      },
+      {
+        "day": "2026-07-01",
+        "due": false
+      }
+    ]
+  },
+  {
+    "name": "end day equal to start day",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 127,
+        "endDay": "2026-06-01"
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-05-31",
+        "due": false
+      },
+      {
+        "day": "2026-06-01",
+        "due": true
+      },
+      {
+        "day": "2026-06-02",
+        "due": false
+      }
+    ]
+  },
+  {
+    "name": "schedule change keeps past days under the old rule",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 1,
+        "endDay": null
+      },
+      {
+        "effectiveDay": "2026-06-10",
+        "weekdays": 2,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-06-01",
+        "due": true
+      },
+      {
+        "day": "2026-06-02",
+        "due": false
+      },
+      {
+        "day": "2026-06-08",
+        "due": true
+      },
+      {
+        "day": "2026-06-09",
+        "due": false
+      },
+      {
+        "day": "2026-06-15",
+        "due": false
+      },
+      {
+        "day": "2026-06-16",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "revisions given out of order",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-08",
+        "weekdays": 2,
+        "endDay": null
+      },
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 1,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-06-01",
+        "due": true
+      },
+      {
+        "day": "2026-06-08",
+        "due": false
+      },
+      {
+        "day": "2026-06-09",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "a later revision can remove the end day",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 127,
+        "endDay": "2026-06-03"
+      },
+      {
+        "effectiveDay": "2026-06-10",
+        "weekdays": 127,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-06-03",
+        "due": true
+      },
+      {
+        "day": "2026-06-04",
+        "due": false
+      },
+      {
+        "day": "2026-06-09",
+        "due": false
+      },
+      {
+        "day": "2026-06-10",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "first revision covers days before it",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-15",
+        "weekdays": 1,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2026-05-25",
+        "due": false
+      },
+      {
+        "day": "2026-06-01",
+        "due": true
+      },
+      {
+        "day": "2026-06-02",
+        "due": false
+      },
+      {
+        "day": "2026-06-08",
+        "due": true
+      },
+      {
+        "day": "2026-06-15",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "closed pause includes both ends",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 127,
+        "endDay": null
+      }
+    ],
+    "pauses": [
+      {
+        "start": "2026-06-03",
+        "end": "2026-06-05"
+      }
+    ],
+    "expectations": [
+      {
+        "day": "2026-06-02",
+        "due": true
+      },
+      {
+        "day": "2026-06-03",
+        "due": false
+      },
+      {
+        "day": "2026-06-05",
+        "due": false
+      },
+      {
+        "day": "2026-06-06",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "open pause lasts indefinitely",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 127,
+        "endDay": null
+      }
+    ],
+    "pauses": [
+      {
+        "start": "2026-06-10",
+        "end": null
+      }
+    ],
+    "expectations": [
+      {
+        "day": "2026-06-09",
+        "due": true
+      },
+      {
+        "day": "2026-06-10",
+        "due": false
+      },
+      {
+        "day": "2028-06-10",
+        "due": false
+      }
+    ]
+  },
+  {
+    "name": "several pauses",
+    "startDay": "2026-06-01",
+    "revisions": [
+      {
+        "effectiveDay": "2026-06-01",
+        "weekdays": 127,
+        "endDay": null
+      }
+    ],
+    "pauses": [
+      {
+        "start": "2026-06-02",
+        "end": "2026-06-02"
+      },
+      {
+        "start": "2026-06-04",
+        "end": "2026-06-05"
+      }
+    ],
+    "expectations": [
+      {
+        "day": "2026-06-01",
+        "due": true
+      },
+      {
+        "day": "2026-06-02",
+        "due": false
+      },
+      {
+        "day": "2026-06-03",
+        "due": true
+      },
+      {
+        "day": "2026-06-04",
+        "due": false
+      },
+      {
+        "day": "2026-06-06",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "leap day",
+    "startDay": "2028-02-01",
+    "revisions": [
+      {
+        "effectiveDay": "2028-02-01",
+        "weekdays": 2,
+        "endDay": null
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2028-02-28",
+        "due": false
+      },
+      {
+        "day": "2028-02-29",
+        "due": true
+      },
+      {
+        "day": "2028-03-01",
+        "due": false
+      },
+      {
+        "day": "2028-03-07",
+        "due": true
+      }
+    ]
+  },
+  {
+    "name": "leap day as end day",
+    "startDay": "2028-02-01",
+    "revisions": [
+      {
+        "effectiveDay": "2028-02-01",
+        "weekdays": 127,
+        "endDay": "2028-02-29"
+      }
+    ],
+    "pauses": [],
+    "expectations": [
+      {
+        "day": "2028-02-29",
+        "due": true
+      },
+      {
+        "day": "2028-03-01",
+        "due": false
+      }
+    ]
+  },
+  {
+    "name": "year change",
+    "startDay": "2026-12-28",
+    "revisions": [
+      {
+        "effectiveDay": "2026-12-28",
+        "weekdays": 24,
+        "endDay": null
+      }
+    ],
+    "pauses": [
+      {
+        "start": "2027-01-01",
+        "end": "2027-01-07"
+      }
+    ],
+    "expectations": [
+      {
+        "day": "2026-12-31",
+        "due": true
+      },
+      {
+        "day": "2027-01-01",
+        "due": false
+      },
+      {
+        "day": "2027-01-07",
+        "due": false
+      },
+      {
+        "day": "2027-01-08",
+        "due": true
+      },
+      {
+        "day": "2027-01-09",
+        "due": false
+      }
+    ]
+  }
+]

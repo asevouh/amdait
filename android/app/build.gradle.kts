@@ -40,3 +40,16 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // The org.json of android.jar is only a stub on the JVM.
+    testImplementation("org.json:json:20240303")
+}
+
+// The recurrence cases are shared with the Dart tests.
+tasks.withType<Test>().configureEach {
+    val fixtures = rootProject.file("../test/fixtures")
+    inputs.dir(fixtures)
+    systemProperty("amdait.fixtures", fixtures.absolutePath)
+}
