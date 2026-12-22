@@ -87,8 +87,9 @@ object Scheduling {
         morningMinutes: Int,
         reminders: List<Reminder>,
         defaultMinutes: Int,
+        snoozes: List<Long> = emptyList(),
     ): Long? {
-        val moments = reminders.map { it.moment(defaultMinutes, zone) }
+        val moments = (reminders.map { it.moment(defaultMinutes, zone) } + snoozes)
             .filter { it > now }
             .toMutableList()
         if (morningEnabled) {

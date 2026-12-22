@@ -21,23 +21,70 @@ class NativeState(context: Context) {
             putBoolean("morning_last_enabled", value.lastEnabled)
         }
 
-    /** Day the morning notification on screen was last built for. */
-    var morningShownDay: Long?
-        get() = long("morning_shown_day")
-        set(value) = edit { putLongOrRemove("morning_shown_day", value) }
-
-    var morningDoneShown: Boolean
-        get() = prefs.getBoolean("morning_done_shown", false)
-        set(value) = edit { putBoolean("morning_done_shown", value) }
-
     var dueCheckedUntil: Long?
         get() = long("due_checked_until")
         set(value) = edit { putLongOrRemove("due_checked_until", value) }
 
-    /** Tasks listed in the due reminder notification. */
-    var dueIds: List<Long>
-        get() = prefs.getString("due_ids", "")!!.split(',').mapNotNull { it.toLongOrNull() }
-        set(value) = edit { putString("due_ids", value.joinToString(",")) }
+    /** Task notifications posted and not yet cancelled, by task id. */
+    var children: Map<Long, ChildRecord>
+        get() = map("children") {
+            ChildRecord(it.getLong("day"), it.getLong("postedAt"), it.getString("signature"))
+        }
+        set(value) = putMap("children", value) {
+            JSONObject()
+                .put("day", it.day)
+                .put("postedAt", it.postedAt)
+                .put("signature", it.signature)
+        }
+
+    var snoozes: Map<Long, Snooze>
+        get() = map("snoozes") { Snooze(it.getLong("day"), it.getLong("until")) }
+        set(value) = putMap("snoozes", value) {
+            JSONObject().put("day", it.day).put("until", it.until)
+        }
+
+    /** Completions made from notifications, by task id. */
+    var undos: Map<Long, NotificationUndo>
+        get() = map("notification_undos") {
+            NotificationUndo(
+                CompletionResult.fromJson(it.getJSONObject("result")), it.getLong("until"),
+            )
+        }
+        set(value) = putMap("notification_undos", value) {
+            JSONObject().put("result", it.result.toJson()).put("until", it.until)
+        }
+
+    /** Tasks whose notification the next sync has to bring back after an undo. */
+    var restored: Set<Long>
+        get() = prefs.getString("restored", "")!!.split(',').mapNotNull { it.toLongOrNull() }
+            .toSet()
+        set(value) = edit { putString("restored", value.joinToString(",")) }
+
+    var summarySignature: String?
+        get() = prefs.getString("summary_signature", null)
+        set(value) = edit { putString("summary_signature", value) }
+
+    fun clearNotifications() = edit {
+        remove("children")
+        remove("snoozes")
+        remove("notification_undos")
+        remove("restored")
+        remove("summary_signature")
+    }
+
+    /** Code points of the icon font by catalog key, as sent by the app. */
+    val icons: Map<String, Int>
+        get() = prefs.getString("icons", null)?.let {
+            val json = JSONObject(it)
+            json.keys().asSequence().associateWith(json::getInt)
+        }.orEmpty()
+
+    /** Returns whether anything changed. */
+    fun setIcons(value: Map<String, Int>): Boolean {
+        if (value == icons) return false
+        edit { putString("icons", JSONObject(value).toString()) }
+        return true
+    }
 
     data class Undo(val result: CompletionResult, val widgetId: Int, val at: Long)
 
@@ -81,6 +128,17 @@ class NativeState(context: Context) {
     fun removeWidget(widgetId: Int) = edit {
         remove("widget_groups_$widgetId")
         remove("widget_index_$widgetId")
+    }
+
+    private fun <T> map(key: String, decode: (JSONObject) -> T): Map<Long, T> {
+        val json = JSONObject(prefs.getString(key, null) ?: return emptyMap())
+        return json.keys().asSequence().associate { it.toLong() to decode(json.getJSONObject(it)) }
+    }
+
+    private fun <T> putMap(key: String, value: Map<Long, T>, encode: (T) -> JSONObject) = edit {
+        val json = JSONObject()
+        value.forEach { (id, item) -> json.put(id.toString(), encode(item)) }
+        putString(key, json.toString())
     }
 
     private fun long(key: String): Long? =

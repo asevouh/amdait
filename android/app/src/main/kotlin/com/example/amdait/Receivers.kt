@@ -22,6 +22,11 @@ class ActionReceiver : BroadcastReceiver() {
             val changed = when (action) {
                 ACTION_COMPLETE -> complete(app, taskId, day, widgetId)
                 ACTION_UNDO -> undo(app, widgetId)
+                ACTION_UNDO_NOTIFICATION -> undoNotification(app, taskId)
+                ACTION_SNOOZE -> {
+                    snooze(app, taskId, day)
+                    false
+                }
                 ACTION_NEXT -> {
                     val state = NativeState(app)
                     state.setWidgetIndex(widgetId, state.widgetIndex(widgetId) + 1)
@@ -38,12 +43,32 @@ class ActionReceiver : BroadcastReceiver() {
         // A button drawn on an earlier day must not record anything.
         if (day != today.toEpochDay()) return false
         val result = AmdaitStore.use(context) { it.complete(taskId, today) } ?: return false
-        NativeState(context).undo = if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-            null
+        val state = NativeState(context)
+        val now = System.currentTimeMillis()
+        // Each origin keeps its own undo, so that neither discards the other's.
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            state.undos = state.undos + (taskId to NotificationUndo(result, now + UNDO_NOTICE_MILLIS))
         } else {
-            NativeState.Undo(result, widgetId, System.currentTimeMillis())
+            state.undo = NativeState.Undo(result, widgetId, now)
         }
         return true
+    }
+
+    private fun snooze(context: Context, taskId: Long, day: Long) {
+        if (day != LocalDate.now().toEpochDay()) return
+        val minutes = AmdaitStore.use(context) { it.snapshot().settings.snoozeMinutes } ?: return
+        val until = System.currentTimeMillis() + minutes * 60_000L
+        val state = NativeState(context)
+        state.snoozes = state.snoozes + (taskId to Snooze(day, until))
+    }
+
+    private fun undoNotification(context: Context, taskId: Long): Boolean {
+        val state = NativeState(context)
+        val undo = state.undos[taskId] ?: return false
+        state.undos = state.undos - taskId
+        state.restored = state.restored + taskId
+        if (undo.result.day != LocalDate.now().toEpochDay()) return false
+        return AmdaitStore.use(context) { it.undo(undo.result) } == true
     }
 
     private fun undo(context: Context, widgetId: Int): Boolean {
@@ -58,6 +83,9 @@ class ActionReceiver : BroadcastReceiver() {
         const val ACTION_COMPLETE = "com.example.amdait.action.COMPLETE"
         const val ACTION_UNDO = "com.example.amdait.action.UNDO"
         const val ACTION_NEXT = "com.example.amdait.action.NEXT"
+        const val ACTION_UNDO_NOTIFICATION = "com.example.amdait.action.UNDO_NOTIFICATION"
+        const val ACTION_SNOOZE = "com.example.amdait.action.SNOOZE"
+        private const val UNDO_NOTICE_MILLIS = 6_000L
         const val EXTRA_TASK_ID = "task_id"
         const val EXTRA_DAY = "day"
         const val EXTRA_WIDGET_ID = "widget_id"
@@ -85,6 +113,18 @@ class ActionReceiver : BroadcastReceiver() {
                 .putExtra(EXTRA_TASK_ID, taskId)
                 .putExtra(EXTRA_DAY, day)
                 .putExtra(EXTRA_WIDGET_ID, widgetId),
+        )
+
+        fun snooze(context: Context, taskId: Long, day: Long): PendingIntent = broadcast(
+            context,
+            intent(context, ACTION_SNOOZE, "snooze/$taskId")
+                .putExtra(EXTRA_TASK_ID, taskId)
+                .putExtra(EXTRA_DAY, day),
+        )
+
+        fun undoNotification(context: Context, taskId: Long): PendingIntent = broadcast(
+            context,
+            intent(context, ACTION_UNDO_NOTIFICATION, "undo/$taskId").putExtra(EXTRA_TASK_ID, taskId),
         )
 
         fun widgetButton(context: Context, action: String, widgetId: Int): PendingIntent =

@@ -81,6 +81,7 @@ object SyncCoordinator {
                 settings.morningMinutes,
                 snapshot.reminders,
                 settings.dueMinutes,
+                NativeState(context).snoozes.values.map { it.until },
             )
         }
         if (next == null) {

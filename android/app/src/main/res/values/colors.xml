@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#0F1517</color>
-    <color name="surface">#182022</color>
-    <color name="raised">#212B2E</color>
-    <color name="text_primary">#ECE8E0</color>
-    <color name="text_secondary">#A3AEB0</color>
-    <color name="accent">#8CCBB5</color>
-    <color name="on_accent">#0F1517</color>
-    <color name="due">#E0B36A</color>
-    <color name="overdue">#E08F83</color>
+    <color name="background">#0D1119</color>
+    <color name="surface">#171E2A</color>
+    <color name="raised">#232C3B</color>
+    <color name="text_primary">#EEF1F6</color>
+    <color name="text_secondary">#A9B4C4</color>
+    <color name="accent">#7DB4FF</color>
+    <color name="on_accent">#0B1626</color>
+    <color name="essential">#7DB4FF</color>
+    <color name="flexible">#B3A1FF</color>
+    <color name="one_time">#F29BC1</color>
+    <color name="goal">#5FD0D6</color>
+    <color name="due">#F0BE6B</color>
+    <color name="overdue">#FF9488</color>
 </resources>

@@ -40,6 +40,8 @@ data class TaskItem(
     val doneToday: Boolean,
     val doneSubtasks: Int,
     val totalSubtasks: Int,
+    /** Key in the icon catalog; null uses the default of the kind. */
+    val icon: String? = null,
 )
 
 /** The stored settings; a missing key means the default of lib/domain/settings.dart. */
@@ -50,6 +52,8 @@ class Settings(private val values: Map<String, String>) {
     val morningMinutes get() = minutes("morning_minutes", 7 * 60)
     val dueMinutes get() = minutes("due_minutes", 9 * 60)
     val sortOneTimeByDue get() = values["sort_one_time_by_due"] != "0"
+
+    val snoozeMinutes get() = values["snooze_minutes"]?.toIntOrNull()?.takeIf { it in 5..720 } ?: 60
 
     private fun minutes(key: String, fallback: Int): Int =
         values[key]?.toIntOrNull()?.takeIf { it in 0 until 24 * 60 } ?: fallback
@@ -141,7 +145,7 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
         val tasks = query(
             """
             SELECT id, kind, title, position, start_day, due_day, reminder_days_before,
-                   reminder_minutes, updated_at, completed_at
+                   reminder_minutes, updated_at, completed_at, icon
             FROM tasks
             WHERE deleted_at IS NULL AND archived_at IS NULL
             ORDER BY position, id""",
@@ -178,6 +182,7 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
                     doneToday = doneToday,
                     doneSubtasks = if (kind.isDaily) doneOnDay else done,
                     totalSubtasks = total,
+                    icon = row.getString(10),
                 )
             }
         }.filterNotNull()

@@ -85,6 +85,7 @@ class NativeChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 }
                 "saveTextFile" -> saveTextFile(call, result)
                 "openTextFile" -> openTextFile(result)
+                "setIcons" -> setIcons(call, result)
                 else -> result.notImplemented()
             }
         } catch (error: Exception) {
@@ -92,6 +93,14 @@ class NativeChannel(private val activity: Activity, messenger: BinaryMessenger) 
             pendingContent = null
             result.error("native_error", error.message, null)
         }
+    }
+
+    private fun setIcons(call: MethodCall, result: MethodChannel.Result) {
+        val icons = (call.arguments as Map<*, *>).entries.associate {
+            it.key as String to (it.value as Number).toInt()
+        }
+        if (NativeState(activity).setIcons(icons)) SyncCoordinator.request(activity)
+        result.success(null)
     }
 
     private fun notificationsAllowed() =

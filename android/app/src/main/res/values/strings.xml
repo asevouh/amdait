@@ -23,9 +23,12 @@
     </plurals>
     <string name="notification_all_done">أتممت مهام اليوم</string>
     <string name="notification_due_title">مواعيد قريبة</string>
-    <string name="notification_due_line">%1$s · %2$s</string>
-    <string name="notification_action">✓ %1$s</string>
-    <string name="list_separator">"، "</string>
+    <string name="notification_complete">أكمل</string>
+    <string name="notification_snooze">غفوة</string>
+    <string name="notification_undo">تراجع</string>
+    <string name="notification_done">أُنجزت «%1$s»</string>
+    <string name="notification_kind_essential">مهمة دائمة</string>
+    <string name="notification_kind_flexible">مهمة مرنة</string>
 
     <string name="due_overdue">متأخرة</string>
     <string name="due_today">اليوم</string>
@@ -40,7 +43,11 @@
     </plurals>
 
     <string name="widget_label">مهام اليوم</string>
-    <string name="widget_description">مهامك لليوم، مع تسجيل الإنجاز من الشاشة الرئيسية.</string>
+    <string name="widget_description">قائمة عريضة بمهام اليوم، مع تسجيل الإنجاز من الشاشة الرئيسية.</string>
+    <string name="widget_small_label">المهمة التالية</string>
+    <string name="widget_small_description">مهمة واحدة في صف واحد، مع زر الإنجاز.</string>
+    <string name="widget_medium_label">مهام اليوم (مربعة)</string>
+    <string name="widget_medium_description">قائمة صغيرة بمهام اليوم.</string>
     <string name="widget_complete">إتمام: %1$s</string>
     <string name="widget_undo">تراجع عن آخر إنجاز</string>
     <string name="widget_next">المهمة التالية</string>
