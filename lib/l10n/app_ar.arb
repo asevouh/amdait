@@ -86,6 +86,8 @@
   "goalStagesDone": "اكتملت كل مراحل «{title}»",
   "@goalStagesDone": {"placeholders": {"title": {"type": "String"}}},
   "finishGoal": "أكملت الهدف",
+  "finishGoalNamed": "أكملت الهدف: {title}",
+  "@finishGoalNamed": {"placeholders": {"title": {"type": "String"}}},
   "taskDeleted": "حُذفت «{title}»",
   "@taskDeleted": {"placeholders": {"title": {"type": "String"}}},
   "taskArchived": "أُرشفت «{title}»",

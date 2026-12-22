@@ -266,4 +266,26 @@ void main() {
       await closeApp(tester, controller);
     });
   }
+
+  testWidgets('a goal can be finished and reopened from its row', (
+    tester,
+  ) async {
+    final controller = await buildController();
+    final id = await controller.createTask(
+      const TaskDraft(kind: TaskKind.goal, title: 'LaTeX'),
+    );
+    await pumpApp(tester, controller, _home);
+    await tester.tap(find.byTooltip('أكملت الهدف: LaTeX'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(controller.taskById(id)!.isCompleted, isTrue);
+    // Finishing is not the same as practicing.
+    expect(controller.completionsOf(id), isEmpty);
+    expect(find.byTooltip('أكملت الهدف: LaTeX'), findsNothing);
+
+    await tester.tap(find.byType(SnackBarAction));
+    await tester.pumpAndSettle();
+    expect(controller.taskById(id)!.isCompleted, isFalse);
+    await closeApp(tester, controller);
+  });
 }

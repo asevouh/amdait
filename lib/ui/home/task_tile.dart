@@ -18,6 +18,7 @@ class TaskTile extends StatelessWidget {
     required this.onMark,
     required this.onSubtaskMark,
     required this.onToggleExpanded,
+    this.onFinish,
     this.dragHandle,
   });
 
@@ -29,6 +30,9 @@ class TaskTile extends StatelessWidget {
   final ValueChanged<bool>? onMark;
   final void Function(Subtask subtask, bool done) onSubtaskMark;
   final VoidCallback onToggleExpanded;
+
+  /// Ends a long-term goal, which marking it as practiced does not do.
+  final VoidCallback? onFinish;
   final Widget? dragHandle;
 
   @override
@@ -36,9 +40,12 @@ class TaskTile extends StatelessWidget {
     final controller = AppScope.of(context);
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
-    final done = controller.isDone(task);
+    // A goal that was just finished stays in place for a moment.
+    final finished = task.kind == TaskKind.goal && task.isCompleted;
+    final done = finished || controller.isDone(task);
     // Practicing a goal does not finish it, so its title is never dimmed.
-    final dimmed = (done && task.kind != TaskKind.goal) || onMark == null;
+    final dimmed =
+        finished || (done && task.kind != TaskKind.goal) || onMark == null;
     final meta = _meta(context, controller, done);
 
     final content = Column(
@@ -61,7 +68,7 @@ class TaskTile extends StatelessWidget {
                           : task.kind == TaskKind.goal
                           ? l10n.markPracticed(task.title)
                           : l10n.markDone(task.title),
-                      onChanged: onMark,
+                      onChanged: finished ? null : onMark,
                     )
                   else
                     const SizedBox(width: 12),
@@ -102,6 +109,16 @@ class TaskTile extends StatelessWidget {
                   else ...[
                     if (task.hasSubtasks) _subtaskToggle(context),
                     ?_streak(context, controller),
+                    if (onFinish != null && !finished)
+                      IconButton(
+                        onPressed: onFinish,
+                        tooltip: l10n.finishGoalNamed(task.title),
+                        icon: Icon(
+                          Icons.done_all_rounded,
+                          size: 22,
+                          color: AppColors.ofKind(task.kind),
+                        ),
+                      ),
                   ],
                 ],
               ),

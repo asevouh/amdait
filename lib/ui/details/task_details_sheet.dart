@@ -131,6 +131,15 @@ class _TaskDetailsState extends State<_TaskDetails> {
       ] else if (isGoal && !task.isArchived) ...[
         const SizedBox(height: 16),
         inset(_PracticeButton(goal: task, controller: controller)),
+        const SizedBox(height: 8),
+        inset(
+          OutlinedButton.icon(
+            onPressed: () =>
+                _leave((screen) => TaskActions.finish(screen, task)),
+            icon: const Icon(Icons.done_all_rounded),
+            label: Text(l10n.finishGoal, textAlign: TextAlign.center),
+          ),
+        ),
       ],
       if (task.notes.isNotEmpty) ...[
         const SizedBox(height: 12),
@@ -165,17 +174,6 @@ class _TaskDetailsState extends State<_TaskDetails> {
       if (isDaily || isGoal) ...[
         const SizedBox(height: 12),
         _panel(_calendar(context, controller, task), vertical: 10),
-      ],
-      if (isGoal && !task.isCompleted && !task.isArchived) ...[
-        const SizedBox(height: 12),
-        inset(
-          OutlinedButton.icon(
-            onPressed: () =>
-                _leave((screen) => TaskActions.finish(screen, task)),
-            icon: const Icon(Icons.emoji_flags_rounded),
-            label: Text(l10n.finishGoal, textAlign: TextAlign.center),
-          ),
-        ),
       ],
     ];
   }
