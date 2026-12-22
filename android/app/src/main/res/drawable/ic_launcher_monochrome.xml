@@ -6,8 +6,8 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.86"
-        android:scaleY="0.86">
+        android:scaleX="0.74"
+        android:scaleY="0.74">
         <path
             android:fillColor="#FFFFFFFF"
             android:pathData="M38.5,24.6 L69.5,24.6 A3.6,3.6 0 0 1 69.5,31.8 L38.5,31.8 A3.6,3.6 0 0 1 38.5,24.6 Z" />
