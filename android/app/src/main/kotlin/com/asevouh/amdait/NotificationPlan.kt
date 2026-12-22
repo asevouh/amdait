@@ -1,5 +1,6 @@
 package com.asevouh.amdait
 
+import java.time.Instant
 import java.time.ZoneId
 
 data class Snooze(val day: Long, val until: Long)
@@ -49,10 +50,12 @@ object NotificationPlan {
 
     fun openTasks(snapshot: Snapshot, now: Long, zone: ZoneId): List<TaskItem> {
         val settings = snapshot.settings
-        val daily = if (settings.morningEnabled) {
-            snapshot.daily.filter { it.dueToday && !it.doneToday }
-        } else {
-            emptyList()
+        val time = Instant.ofEpochMilli(now).atZone(zone)
+        val minutes = time.hour * 60 + time.minute
+        // A task with a start time announces itself, with or without the summary.
+        val daily = snapshot.daily.filter {
+            it.dueToday && !it.doneToday && it.windowAt(minutes) == WindowState.OPEN &&
+                (settings.morningEnabled || it.windowStart != null)
         }
         val reached = snapshot.reminders
             .filter { it.moment(settings.dueMinutes, zone) <= now }

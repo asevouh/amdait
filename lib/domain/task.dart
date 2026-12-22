@@ -1,4 +1,5 @@
 import 'day.dart';
+import 'day_window.dart';
 import 'recurrence.dart';
 
 enum TaskKind {
@@ -36,6 +37,7 @@ class Task {
     this.reminderDaysBefore,
     this.reminderMinutes,
     this.showStreak = true,
+    this.window = const DayWindow(),
     this.completedAt,
     this.archivedAt,
     this.subtasks = const [],
@@ -60,6 +62,9 @@ class Task {
   /// Minutes after midnight. Null uses the time chosen in the settings.
   final int? reminderMinutes;
   final bool showStreak;
+
+  /// Time of day of a daily task. Other kinds always have the whole day.
+  final DayWindow window;
 
   /// Set when a one-time task or a goal is finished.
   final DateTime? completedAt;

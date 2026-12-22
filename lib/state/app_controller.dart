@@ -8,6 +8,7 @@ import '../data/settings_repository.dart';
 import '../data/task_repository.dart';
 import '../domain/day.dart';
 import '../domain/day_board.dart';
+import '../domain/day_window.dart';
 import '../domain/ordering.dart';
 import '../domain/recurrence.dart';
 import '../domain/settings.dart';
@@ -46,7 +47,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Map<int, Set<int>> _completions = const {};
   final Map<int, Streak> _streaks = {};
   int _changeCounter = 0;
-  Timer? _midnightTimer;
+  Timer? _refreshTimer;
+
+  /// When the board changes by itself: at midnight or when the time window of
+  /// a task opens or closes.
+  late DateTime _nextRefresh;
 
   Day get today => _today;
   AppSettings get settings => _settings;
@@ -76,6 +81,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   bool isDone(Task task) => task.kind == TaskKind.oneTime
       ? task.isCompleted
       : completionsOf(task.id).contains(_today.epoch);
+
+  /// Whether now is before, in or after the time window of a task.
+  WindowState windowStateOf(Task task) => task.window.stateAt(_nowMinutes);
+
+  int get _nowMinutes {
+    final now = _clock();
+    return now.hour * 60 + now.minute;
+  }
 
   /// Zero for anything that is not a daily task.
   Streak streakOf(Task task) {
@@ -108,7 +121,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _midnightTimer?.cancel();
+    _refreshTimer?.cancel();
     super.dispose();
   }
 
@@ -122,10 +135,10 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _refreshIfStale() async {
     final counter = await _tasksRepository.externalChangeCounter();
-    if (counter != _changeCounter || Day.fromDateTime(_clock()) != _today) {
+    if (counter != _changeCounter || !_clock().isBefore(_nextRefresh)) {
       await _reload();
     } else {
-      _scheduleMidnightRefresh();
+      _scheduleRefresh();
     }
   }
 
@@ -147,7 +160,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         : {..._completions, taskId: completions[taskId] ?? {}};
     _streaks.clear();
     _publish();
-    _scheduleMidnightRefresh();
+    _scheduleRefresh();
   }
 
   void _publish() {
@@ -155,17 +168,27 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       tasks: _tasks.values,
       completions: _completions,
       today: _today,
+      nowMinutes: _nowMinutes,
       settings: _settings,
     );
     notifyListeners();
   }
 
-  void _scheduleMidnightRefresh() {
-    _midnightTimer?.cancel();
-    final untilMidnight = _today.next.toDateTime().difference(_clock());
-    _midnightTimer = Timer(
+  void _scheduleRefresh() {
+    _refreshTimer?.cancel();
+    final now = _clock();
+    var next = _today.next.toDateTime();
+    for (final task in _tasks.values) {
+      if (task.isArchived) continue;
+      for (final minutes in task.window.boundaries) {
+        final moment = DateTime(now.year, now.month, now.day, 0, minutes);
+        if (moment.isAfter(now) && moment.isBefore(next)) next = moment;
+      }
+    }
+    _nextRefresh = next;
+    _refreshTimer = Timer(
       // The margin guards against timers firing slightly early.
-      untilMidnight + const Duration(seconds: 1),
+      next.difference(now) + const Duration(seconds: 1),
       () => unawaited(_reloadAndSync()),
     );
   }

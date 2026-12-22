@@ -1,5 +1,6 @@
 import 'package:amdait/domain/day.dart';
 import 'package:amdait/domain/day_board.dart';
+import 'package:amdait/domain/day_window.dart';
 import 'package:amdait/domain/recurrence.dart';
 import 'package:amdait/domain/settings.dart';
 import 'package:amdait/domain/task.dart';
@@ -13,6 +14,7 @@ void main() {
     List<Task> tasks, {
     Map<int, List<Day>> done = const {},
     Day? today,
+    int nowMinutes = 12 * 60,
     AppSettings settings = const AppSettings(),
   }) => DayBoard.build(
     tasks: tasks,
@@ -20,6 +22,7 @@ void main() {
       for (final entry in done.entries) entry.key: days(entry.value),
     },
     today: today ?? monday,
+    nowMinutes: nowMinutes,
     settings: settings,
   );
 
@@ -149,4 +152,16 @@ void main() {
       expect((result.dailyDone, result.dailyTotal), (1, 2));
     });
   }
+
+  test('lists what can be done now before what is closed', () {
+    final tasks = [
+      task(1, window: const DayWindow(end: 600)),
+      task(2, window: const DayWindow(start: 960)),
+      task(3),
+    ];
+    expect(ids(board(tasks, nowMinutes: 720).essential), [3, 2, 1]);
+    expect(ids(board(tasks, nowMinutes: 960).essential), [2, 3, 1]);
+    expect(ids(board(tasks, nowMinutes: 0).essential), [1, 3, 2]);
+    expect(board(tasks, nowMinutes: 720).dailyTotal, 3);
+  });
 }

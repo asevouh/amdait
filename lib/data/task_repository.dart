@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/day.dart';
+import '../domain/day_window.dart';
 import '../domain/recurrence.dart';
 import '../domain/task.dart';
 import '../domain/task_draft.dart';
@@ -321,6 +322,10 @@ class TaskRepository {
       reminderDaysBefore: row['reminder_days_before'] as int?,
       reminderMinutes: row['reminder_minutes'] as int?,
       showStreak: row['show_streak'] == 1,
+      window: DayWindow(
+        start: row['window_start'] as int?,
+        end: row['window_end'] as int?,
+      ),
       createdAt: _time(row['created_at'])!,
       completedAt: _time(row['completed_at']),
       archivedAt: _time(row['archived_at']),
@@ -369,6 +374,8 @@ class TaskRepository {
       'reminder_days_before': hasReminder ? draft.reminderDaysBefore : null,
       'reminder_minutes': hasReminder ? draft.reminderMinutes : null,
       'show_streak': draft.showStreak ? 1 : 0,
+      'window_start': draft.kind.isDaily ? draft.window.storedStart : null,
+      'window_end': draft.kind.isDaily ? draft.window.storedEnd : null,
     };
   }
 

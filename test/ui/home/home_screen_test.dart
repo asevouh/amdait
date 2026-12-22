@@ -1,9 +1,11 @@
 import 'package:amdait/data/quote_book.dart';
 import 'package:amdait/domain/day.dart';
+import 'package:amdait/domain/day_window.dart';
 import 'package:amdait/domain/settings.dart';
 import 'package:amdait/domain/task.dart';
 import 'package:amdait/domain/task_draft.dart';
 import 'package:amdait/state/app_controller.dart';
+import 'package:amdait/ui/common/mark_control.dart';
 import 'package:amdait/ui/home/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -286,6 +288,81 @@ void main() {
     await tester.tap(find.byType(SnackBarAction));
     await tester.pumpAndSettle();
     expect(controller.taskById(id)!.isCompleted, isFalse);
+    await closeApp(tester, controller);
+  });
+
+  testWidgets('a task outside its time asks before it is done', (tester) async {
+    // The harness clock stands at noon.
+    final controller = await buildController();
+    final id = await controller.createTask(
+      const TaskDraft(
+        kind: TaskKind.essential,
+        title: 'Later',
+        window: DayWindow(start: 16 * 60, end: 18 * 60),
+      ),
+    );
+    await pumpApp(tester, controller, _home);
+    expect(find.text('تبدأ 4:00 م'), findsOneWidget);
+    final target = find.byType(MarkControl).first;
+
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    expect(find.text('لم يبدأ وقتها بعد'), findsOneWidget);
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(controller.completionsOf(id), isEmpty);
+
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تسجيل الإنجاز'));
+    await tester.pumpAndSettle();
+    expect(controller.completionsOf(id), hasLength(1));
+    await closeApp(tester, controller);
+  });
+
+  testWidgets('a window opens and closes while the app is open', (
+    tester,
+  ) async {
+    var now = harnessNow;
+    final controller = await buildController(clock: () => now);
+    await controller.createTask(
+      const TaskDraft(
+        kind: TaskKind.flexible,
+        title: 'Timed',
+        window: DayWindow(start: 12 * 60 + 1, end: 12 * 60 + 2),
+      ),
+    );
+    await pumpApp(tester, controller, _home);
+    expect(find.text('تبدأ 12:01 م'), findsOneWidget);
+
+    now = now.add(const Duration(seconds: 61));
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pumpAndSettle();
+    expect(find.text('حتى 12:02 م'), findsOneWidget);
+    await tester.tap(find.byType(MarkControl).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.tap(find.byType(MarkControl).first);
+    await tester.pumpAndSettle();
+
+    now = now.add(const Duration(seconds: 61));
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pumpAndSettle();
+    expect(find.text('انتهى وقتها 12:02 م'), findsOneWidget);
+    await closeApp(tester, controller);
+  });
+
+  testWidgets('the editor always shows the time of a daily task', (
+    tester,
+  ) async {
+    final controller = await buildController();
+    await pumpApp(tester, controller, _home);
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('من 12:00 ص'), findsOneWidget);
+    expect(find.text('حتى 11:59 م'), findsOneWidget);
+    await tester.tap(find.byTooltip('إغلاق'));
+    await tester.pumpAndSettle();
     await closeApp(tester, controller);
   });
 }

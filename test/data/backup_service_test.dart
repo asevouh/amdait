@@ -4,6 +4,7 @@ import 'package:amdait/data/app_database.dart';
 import 'package:amdait/data/backup_service.dart';
 import 'package:amdait/data/settings_repository.dart';
 import 'package:amdait/data/task_repository.dart';
+import 'package:amdait/domain/day_window.dart';
 import 'package:amdait/domain/settings.dart';
 import 'package:amdait/domain/task.dart';
 import 'package:amdait/domain/task_draft.dart';
@@ -198,4 +199,54 @@ void main() {
       await expectRejected(tamper(backup, edit), BackupError.corrupted);
     });
   }
+
+  test('restores a backup from before tasks had a time of day', () async {
+    final clock = FakeClock(monday);
+    final db = await openMemoryDatabase();
+    await seed(db, clock);
+    final old = tamper(
+      await BackupService(db, clock: clock.call).export(),
+      (data) {
+        for (final task in data['tasks'] as List<dynamic>) {
+          (task as Map<String, dynamic>)
+            ..remove('window_start')
+            ..remove('window_end');
+        }
+      },
+      header: {'schemaVersion': 1},
+    );
+    await BackupService(db).restore(BackupService.parse(old));
+    final tasks = await TaskRepository(db).loadTasks(today: monday);
+    expect(tasks, isNotEmpty);
+    expect(tasks.every((task) => task.window.isWholeDay), isTrue);
+  });
+
+  test('keeps the time of day of a task', () async {
+    final db = await openMemoryDatabase();
+    const window = DayWindow(start: 960, end: 1080);
+    await TaskRepository(db).create(
+      const TaskDraft(kind: TaskKind.flexible, title: 'Timed', window: window),
+    );
+    final service = BackupService(db);
+    final backup = await service.export();
+    await service.restore(BackupService.parse(backup));
+    // The set-up already filled the shared in-memory database.
+    final task = (await TaskRepository(
+      db,
+    ).loadTasks(today: monday)).singleWhere((task) => task.title == 'Timed');
+    expect(task.window, window);
+    expect(
+      () => BackupService.parse(
+        tamper(
+          backup,
+          (data) => row(
+            data,
+            'tasks',
+            (task) => task['title'] == 'Timed',
+          )['window_end'] = 900,
+        ),
+      ),
+      throwsA(isA<BackupException>()),
+    );
+  });
 }

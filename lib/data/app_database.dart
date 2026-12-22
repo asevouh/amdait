@@ -11,10 +11,13 @@ typedef Migration = Future<void> Function(DatabaseExecutor db);
 /// `AmdaitStore.SCHEMA_VERSION`.
 abstract final class AppDatabase {
   static const String fileName = 'amdait.db';
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   /// Steps keyed by the version they upgrade to.
-  static const Map<int, Migration> migrations = {1: _createInitialSchema};
+  static const Map<int, Migration> migrations = {
+    1: _createInitialSchema,
+    2: _addDayWindow,
+  };
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final databases = factory ?? databaseFactory;
@@ -113,5 +116,11 @@ abstract final class AppDatabase {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       )''');
+  }
+
+  /// Minutes after midnight; null means the start or the end of the day.
+  static Future<void> _addDayWindow(DatabaseExecutor db) async {
+    await db.execute('ALTER TABLE tasks ADD COLUMN window_start INTEGER');
+    await db.execute('ALTER TABLE tasks ADD COLUMN window_end INTEGER');
   }
 }

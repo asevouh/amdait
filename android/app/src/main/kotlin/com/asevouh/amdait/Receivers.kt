@@ -21,10 +21,14 @@ class ActionReceiver : BroadcastReceiver() {
         SyncCoordinator.requestFrom(this, context) { app ->
             val changed = when (action) {
                 // The rows of a widget share one intent template and hence one action.
-                ACTION_COMPLETE -> if (intent.getBooleanExtra(EXTRA_REOPEN, false)) {
-                    reopen(app, taskId, day)
-                } else {
-                    complete(app, taskId, day, widgetId)
+                ACTION_COMPLETE -> when {
+                    intent.getBooleanExtra(EXTRA_REOPEN, false) -> reopen(app, taskId, day)
+                    // A widget cannot show a dialog, so the row asks for a second tap.
+                    intent.getBooleanExtra(EXTRA_CONFIRM, false) -> {
+                        NativeState(app).askToConfirm(taskId)
+                        false
+                    }
+                    else -> complete(app, taskId, day, widgetId)
                 }
                 ACTION_UNDO -> undo(app, widgetId)
                 ACTION_UNDO_NOTIFICATION -> undoNotification(app, taskId)
@@ -105,6 +109,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val EXTRA_TASK_ID = "task_id"
         const val EXTRA_DAY = "day"
         const val EXTRA_REOPEN = "reopen"
+        const val EXTRA_CONFIRM = "confirm"
         const val EXTRA_WIDGET_ID = "widget_id"
 
         /** The data URI makes pending intents of different targets distinct. */

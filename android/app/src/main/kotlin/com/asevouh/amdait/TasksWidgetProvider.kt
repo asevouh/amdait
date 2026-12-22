@@ -51,6 +51,13 @@ open class TasksWidgetProvider : AppWidgetProvider() {
             MediumTasksWidgetProvider::class.java,
         )
 
+        fun isPlaced(context: Context): Boolean {
+            val manager = AppWidgetManager.getInstance(context) ?: return false
+            return providers.any {
+                manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
+            }
+        }
+
         /** A null snapshot means that the database is not available. */
         fun updateAll(context: Context, snapshot: Snapshot?) {
             val manager = AppWidgetManager.getInstance(context) ?: return
@@ -185,7 +192,7 @@ open class TasksWidgetProvider : AppWidgetProvider() {
                     val today = snapshot.today.toEpochDay()
                     // The rows travel in one binder transaction, so their number is bounded.
                     content?.rows.orEmpty().take(MAX_ROWS).forEach {
-                        items.addItem(it.id, taskRow(context, it, today, spec.narrow, icons))
+                        items.addItem(it.id, taskRow(context, it, today, snapshot.nowMinutes, spec.narrow, icons))
                     }
                 }
                 views.setRemoteAdapter(R.id.widget_list, items.build())
@@ -273,6 +280,7 @@ open class TasksWidgetProvider : AppWidgetProvider() {
                 content == null -> R.string.widget_open_app
                 content.remaining.isNotEmpty() -> return null
                 content.allDone -> R.string.widget_all_done
+                content.rows.any { !it.doneToday } -> R.string.widget_nothing_now
                 else -> R.string.widget_nothing_today
             }
             return context.arabic().getString(id)

@@ -1,4 +1,5 @@
 import 'day.dart';
+import 'day_window.dart';
 import 'settings.dart';
 import 'task.dart';
 
@@ -17,11 +18,13 @@ class DayBoard {
     required this.flexibleTotal,
   });
 
-  /// [completions] maps a task id to the epoch days in its completion log.
+  /// [completions] maps a task id to the epoch days in its completion log and
+  /// [nowMinutes] is the time of day, which decides what can be done now.
   factory DayBoard.build({
     required Iterable<Task> tasks,
     required Map<int, Set<int>> completions,
     required Day today,
+    required int nowMinutes,
     required AppSettings settings,
   }) {
     final essential = <Task>[];
@@ -71,9 +74,23 @@ class DayBoard {
       return dueA.compareTo(dueB);
     }
 
-    for (final list in [essential, flexible, unscheduled, goals]) {
-      list.sort(byPosition);
+    // What can be done now comes first, then what opens later today.
+    const rank = {
+      WindowState.open: 0,
+      WindowState.before: 1,
+      WindowState.after: 2,
+    };
+    int byWindow(Task a, Task b) {
+      final order = rank[a.window.stateAt(nowMinutes)]!.compareTo(
+        rank[b.window.stateAt(nowMinutes)]!,
+      );
+      return order != 0 ? order : byPosition(a, b);
     }
+
+    essential.sort(byWindow);
+    flexible.sort(byWindow);
+    unscheduled.sort(byPosition);
+    goals.sort(byPosition);
     oneTime.sort(settings.sortOneTimeByDue ? byDueDay : byPosition);
     upcoming.sort((a, b) {
       final order = a.startDay!.compareTo(b.startDay!);

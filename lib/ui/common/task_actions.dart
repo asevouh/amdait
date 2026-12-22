@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/day_window.dart';
 import '../../domain/task.dart';
 import '../../domain/task_draft.dart';
 import '../../state/app_controller.dart';
@@ -24,6 +25,28 @@ abstract final class TaskActions {
     showUndoMessage(context, context.l10n.taskArchived(task.title), undo);
   }
 
+  /// Asks before a daily task is marked as done outside its time of day.
+  /// Returns at once when it is that time.
+  static Future<bool> confirmWindow(BuildContext context, Task task) async {
+    final l10n = context.l10n;
+    final state = AppScope.read(context).windowStateOf(task);
+    if (state == WindowState.open) return true;
+    final early = state == WindowState.before;
+    final time = Dates.time(
+      context,
+      early ? task.window.start : task.window.end,
+    );
+    return confirm(
+      context,
+      title: early ? l10n.windowEarlyTitle : l10n.windowLateTitle,
+      body: early
+          ? l10n.windowEarlyBody(task.title, time)
+          : l10n.windowLateBody(task.title, time),
+      confirmLabel: l10n.windowConfirm,
+      destructive: false,
+    );
+  }
+
   /// Finishes a one-time task or a goal.
   static Future<void> finish(BuildContext context, Task task) async {
     final undo = await AppScope.read(context).setDone(task, true);
@@ -38,6 +61,9 @@ abstract final class TaskActions {
     bool done,
   ) async {
     final controller = AppScope.read(context);
+    // Ticking the last subtask completes the task itself.
+    final completes = done && task.doneSubtasks == task.subtasks.length - 1;
+    if (completes && !await confirmWindow(context, task)) return;
     await controller.setSubtaskDone(task, subtask, done);
     final updated = controller.taskById(task.id);
     if (!context.mounted || updated == null || !done) return;

@@ -77,6 +77,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _mark(Task task, bool done) async {
     final controller = AppScope.read(context);
+    if (done && !await TaskActions.confirmWindow(context, task)) return;
+    if (!mounted) return;
     _holdOrder(controller);
     if (task.kind == TaskKind.goal) {
       await controller.setPracticed(task, done);

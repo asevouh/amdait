@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/day.dart';
+import '../../domain/day_window.dart';
 import '../../domain/task.dart';
 import '../../state/app_controller.dart';
 import '../../theme/app_theme.dart';
@@ -44,8 +45,13 @@ class TaskTile extends StatelessWidget {
     final finished = task.kind == TaskKind.goal && task.isCompleted;
     final done = finished || controller.isDone(task);
     // Practicing a goal does not finish it, so its title is never dimmed.
+    final state = controller.windowStateOf(task);
+    final closed = !done && onMark != null && state != WindowState.open;
     final dimmed =
-        finished || (done && task.kind != TaskKind.goal) || onMark == null;
+        finished ||
+        (done && task.kind != TaskKind.goal) ||
+        onMark == null ||
+        closed;
     final meta = _meta(context, controller, done);
 
     final content = Column(
@@ -139,11 +145,18 @@ class TaskTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
       child: Material(
-        color: AppColors.tint(
-          AppColors.ofKind(task.kind),
-          AppColors.surfaceRaised,
-          .1,
-        ).withValues(alpha: dimmed ? .35 : 1),
+        color:
+            AppColors.tint(
+              AppColors.ofKind(task.kind),
+              AppColors.surfaceRaised,
+              .1,
+            ).withValues(
+              alpha: closed
+                  ? .6
+                  : dimmed
+                  ? .35
+                  : 1,
+            ),
         borderRadius: BorderRadius.circular(AppSpacing.radius),
         clipBehavior: Clip.antiAlias,
         child: content,
@@ -235,6 +248,20 @@ class TaskTile extends StatelessWidget {
           );
         } else if (end != null && end < today) {
           label = l10n.recurrenceEnded;
+        } else if (!done && onMark != null) {
+          final window = task.window;
+          label = switch (controller.windowStateOf(task)) {
+            WindowState.before => l10n.windowStarts(
+              Dates.time(context, window.start),
+            ),
+            WindowState.after => l10n.windowEnded(
+              Dates.time(context, window.end),
+            ),
+            WindowState.open =>
+              window.hasEnd
+                  ? l10n.windowUntil(Dates.time(context, window.end))
+                  : null,
+          };
         }
       case TaskKind.oneTime:
         if (task.startDay != null && task.startDay! > today) {

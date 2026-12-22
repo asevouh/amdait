@@ -1,4 +1,5 @@
 import 'day.dart';
+import 'day_window.dart';
 import 'task.dart';
 import 'weekdays.dart';
 
@@ -10,7 +11,13 @@ class SubtaskDraft {
   final String title;
 }
 
-enum DraftError { emptyTitle, noWeekdays, dueBeforeStart, endBeforeStart }
+enum DraftError {
+  emptyTitle,
+  noWeekdays,
+  dueBeforeStart,
+  endBeforeStart,
+  emptyWindow,
+}
 
 /// Editable properties of a task, used for both creating and updating.
 class TaskDraft {
@@ -26,6 +33,7 @@ class TaskDraft {
     this.reminderDaysBefore,
     this.reminderMinutes,
     this.showStreak = true,
+    this.window = const DayWindow(),
     this.subtasks = const [],
   });
 
@@ -41,6 +49,7 @@ class TaskDraft {
     reminderDaysBefore: task.reminderDaysBefore,
     reminderMinutes: task.reminderMinutes,
     showStreak: task.showStreak,
+    window: task.window,
     subtasks: [
       for (final subtask in task.subtasks)
         SubtaskDraft(id: subtask.id, title: subtask.title),
@@ -60,6 +69,7 @@ class TaskDraft {
   final int? reminderDaysBefore;
   final int? reminderMinutes;
   final bool showStreak;
+  final DayWindow window;
   final List<SubtaskDraft> subtasks;
 
   DraftError? validate({required Day today}) {
@@ -69,6 +79,7 @@ class TaskDraft {
       if (endDay != null && endDay! < (startDay ?? today)) {
         return DraftError.endBeforeStart;
       }
+      if (!window.isValid) return DraftError.emptyWindow;
     }
     if (kind == TaskKind.oneTime &&
         startDay != null &&
@@ -88,6 +99,7 @@ class TaskDraft {
     notes: notes,
     weekdays: weekdays,
     showStreak: showStreak,
+    window: window,
     reminderDaysBefore: null,
     subtasks: [
       for (final subtask in subtasks) SubtaskDraft(title: subtask.title),

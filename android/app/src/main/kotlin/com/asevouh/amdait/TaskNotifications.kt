@@ -40,7 +40,8 @@ class TaskNotifications(private val context: Context) {
 
         val today = snapshot.today.toEpochDay()
         val fired = Scheduling.firedReminders(
-            snapshot.reminders, state.dueCheckedUntil, now, settings.dueMinutes, zone,
+            snapshot.reminders + snapshot.starts, state.dueCheckedUntil, now,
+            settings.dueMinutes, zone,
         )
         state.dueCheckedUntil = now
         val open = NotificationPlan.openTasks(snapshot, now, zone)
@@ -173,6 +174,8 @@ class TaskNotifications(private val context: Context) {
 
     private fun childText(task: TaskItem, today: Long): String = when {
         !task.kind.isDaily -> task.dueDay?.let { texts.dueLabel(it, today) }.orEmpty()
+        task.windowEnd != null ->
+            texts.getString(R.string.window_until, texts.timeLabel(task.windowEnd))
         task.totalSubtasks > 0 -> "${task.doneSubtasks}/${task.totalSubtasks}"
         task.kind == TaskKind.ESSENTIAL -> texts.getString(R.string.notification_kind_essential)
         else -> texts.getString(R.string.notification_kind_flexible)

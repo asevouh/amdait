@@ -2,6 +2,7 @@ import 'package:amdait/data/app_database.dart';
 import 'package:amdait/data/settings_repository.dart';
 import 'package:amdait/data/task_repository.dart';
 import 'package:amdait/domain/day.dart';
+import 'package:amdait/domain/day_window.dart';
 import 'package:amdait/domain/settings.dart';
 import 'package:amdait/domain/task.dart';
 import 'package:amdait/domain/task_draft.dart';
@@ -78,7 +79,7 @@ void main() {
     );
   });
 
-  test('an upgrade from version 1 preserves the rows', () async {
+  test('an upgrade to the next version preserves the rows', () async {
     final path = await temporaryDatabasePath();
     var db = await open(path);
     await TaskRepository(db).create(
@@ -94,19 +95,20 @@ void main() {
     db = await databaseFactoryFfi.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: AppDatabase.schemaVersion + 1,
         onUpgrade: (db, from, to) => AppDatabase.migrate(
           db,
           from: from,
           to: to,
           steps: {
-            2: (db) => db.execute('ALTER TABLE tasks ADD COLUMN extra TEXT'),
+            AppDatabase.schemaVersion + 1: (db) =>
+                db.execute('ALTER TABLE tasks ADD COLUMN extra TEXT'),
           },
         ),
       ),
     );
     addTearDown(db.close);
-    expect(await db.getVersion(), 2);
+    expect(await db.getVersion(), AppDatabase.schemaVersion + 1);
     final after = await dump(db);
     expect(after['tasks'], [
       for (final row in before['tasks']!) {...row, 'extra': null},
@@ -114,4 +116,47 @@ void main() {
     expect(after['subtasks'], before['subtasks']);
     expect(after['schedule_revisions'], before['schedule_revisions']);
   });
+
+  test(
+    'upgrading from version 1 keeps tasks and gives them the whole day',
+    () async {
+      final path = await temporaryDatabasePath();
+      final old = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, _) => AppDatabase.migrate(db, from: 0, to: 1),
+        ),
+      );
+      final id = await old.insert('tasks', {
+        'kind': 'essential',
+        'title': 'Old',
+        'start_day': 20000,
+        'created_at': 1,
+        'updated_at': 1,
+      });
+      await old.insert('schedule_revisions', {
+        'task_id': id,
+        'effective_day': 20000,
+        'weekdays': 127,
+      });
+      await old.insert('completions', {
+        'task_id': id,
+        'day': 20001,
+        'completed_at': 1,
+      });
+      await old.close();
+
+      final db = await open(path);
+      addTearDown(db.close);
+      expect(await db.getVersion(), 2);
+      final task = (await TaskRepository(
+        db,
+      ).loadTasks(today: const Day(20002))).single;
+      expect((task.title, task.window), ('Old', const DayWindow()));
+      expect(await TaskRepository(db).loadCompletions(), {
+        id: {20001},
+      });
+    },
+  );
 }

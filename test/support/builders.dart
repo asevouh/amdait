@@ -1,4 +1,5 @@
 import 'package:amdait/domain/day.dart';
+import 'package:amdait/domain/day_window.dart';
 import 'package:amdait/domain/recurrence.dart';
 import 'package:amdait/domain/task.dart';
 import 'package:amdait/domain/weekdays.dart';
@@ -30,6 +31,7 @@ Task task(
   DateTime? completedAt,
   DateTime? archivedAt,
   Recurrence? recurrence,
+  DayWindow window = const DayWindow(),
 }) => Task(
   id: id,
   kind: kind,
@@ -40,5 +42,6 @@ Task task(
   dueDay: dueDay,
   completedAt: completedAt,
   archivedAt: archivedAt,
+  window: window,
   recurrence: kind.isDaily ? recurrence ?? recurring(monday) : null,
 );

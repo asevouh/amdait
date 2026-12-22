@@ -42,6 +42,14 @@
         <item quantity="other">بعد %1$s يوم</item>
     </plurals>
 
+    <string name="time_am">%1$s ص</string>
+    <string name="time_pm">%1$s م</string>
+    <string name="window_starts">تبدأ %1$s</string>
+    <string name="window_until">حتى %1$s</string>
+    <string name="window_ended">انتهى وقتها</string>
+    <string name="window_confirm">خارج وقتها، اضغط ثانية للتأكيد</string>
+    <string name="widget_nothing_now">لا مهام في وقتها الآن</string>
+
     <string name="widget_label">مهام اليوم</string>
     <string name="widget_description">قائمة عريضة بمهام اليوم، مع تسجيل الإنجاز من الشاشة الرئيسية.</string>
     <string name="widget_small_label">المهمة التالية</string>

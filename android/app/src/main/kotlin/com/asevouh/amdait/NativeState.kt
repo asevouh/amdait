@@ -86,6 +86,15 @@ class NativeState(context: Context) {
         return true
     }
 
+    /** Remembers the task outside its time window whose row was tapped once. */
+    fun askToConfirm(taskId: Long) = edit {
+        putLong("confirm_task", taskId)
+        putLong("confirm_at", System.currentTimeMillis())
+    }
+
+    fun isConfirming(taskId: Long) = prefs.getLong("confirm_task", -1) == taskId &&
+        System.currentTimeMillis() - prefs.getLong("confirm_at", 0) in 0 until 60_000L
+
     data class Undo(val result: CompletionResult, val widgetId: Int, val at: Long)
 
     var undo: Undo?

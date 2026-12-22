@@ -195,4 +195,14 @@ class SchedulingTest {
         assertEquals(1, content.done)
         assertEquals(2, content.total)
     }
+
+    @Test
+    fun theNextOccurrenceMayBeTomorrow() {
+        val now = at("2026-06-10T17:00:00")
+        assertEquals(
+            at("2026-06-10T18:00:00"), Scheduling.nextOccurrence(now, zone, setOf(960, 1080)),
+        )
+        assertEquals(at("2026-06-11T16:00:00"), Scheduling.nextOccurrence(now, zone, setOf(960)))
+        assertNull(Scheduling.nextOccurrence(now, zone, emptySet()))
+    }
 }

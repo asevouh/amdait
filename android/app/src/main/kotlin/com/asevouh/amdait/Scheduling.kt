@@ -107,6 +107,15 @@ object Scheduling {
         return moments.minOrNull()
     }
 
+    /** The next occurrence of any of the times of day [minutes], or null without any. */
+    fun nextOccurrence(now: Long, zone: ZoneId, minutes: Set<Int>): Long? {
+        val today = dayOf(now, zone)
+        return minutes.map {
+            val moment = momentOf(today, it, zone)
+            if (moment > now) moment else momentOf(today.plusDays(1), it, zone)
+        }.minOrNull()
+    }
+
     /** Shortly after the next local midnight. */
     fun nextMidnight(now: Long, zone: ZoneId): Long =
         dayOf(now, zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() + 1000

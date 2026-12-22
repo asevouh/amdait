@@ -363,8 +363,13 @@ class _TaskDetailsState extends State<_TaskDetails> {
       stateOf: stateOf,
       stateLabel: label,
       canTap: canTap,
-      onTap: (day) {
+      onTap: (day) async {
         final record = !done.contains(day.epoch);
+        if (record &&
+            day == today &&
+            !await TaskActions.confirmWindow(context, task)) {
+          return;
+        }
         recurrence == null
             ? controller.setPracticed(task, record, day: day)
             : controller.setDone(task, record, day: day);
@@ -441,6 +446,11 @@ class _Header extends StatelessWidget {
     return [
       if (recurrence != null) ...[
         '$kind، ${_weekdays(context, recurrence)}',
+        if (!task.window.isWholeDay)
+          l10n.windowRange(
+            Dates.time(context, task.window.start),
+            Dates.time(context, task.window.end),
+          ),
         ..._span(context, recurrence),
       ] else
         kind,

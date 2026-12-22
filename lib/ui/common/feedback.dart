@@ -36,6 +36,7 @@ Future<bool> confirm(
   required String body,
   required String confirmLabel,
   String? cancelLabel,
+  bool destructive = true,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -49,9 +50,11 @@ Future<bool> confirm(
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
+            style: destructive
+                ? TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  )
+                : null,
             child: Text(confirmLabel),
           ),
         ],

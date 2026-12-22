@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,7 +43,19 @@ data class TaskItem(
     val totalSubtasks: Int,
     /** Key in the icon catalog; null uses the default of the kind. */
     val icon: String? = null,
-)
+    /** Time of day of a daily task in minutes; null is the start or end of the day. */
+    val windowStart: Int? = null,
+    val windowEnd: Int? = null,
+) {
+    /** The rule of DayWindow.stateAt in lib/domain/day_window.dart. */
+    fun windowAt(minutes: Int) = when {
+        windowStart != null && minutes < windowStart -> WindowState.BEFORE
+        windowEnd != null && minutes >= windowEnd -> WindowState.AFTER
+        else -> WindowState.OPEN
+    }
+}
+
+enum class WindowState { BEFORE, OPEN, AFTER }
 
 /** The stored settings; a missing key means the default of lib/domain/settings.dart. */
 class Settings(private val values: Map<String, String>) {
@@ -65,13 +78,30 @@ class Settings(private val values: Map<String, String>) {
  * Active tasks as of [today]: daily tasks, one-time tasks that are open or were
  * finished today, and unfinished goals. Each kind is in display order.
  */
-data class Snapshot(val today: LocalDate, val settings: Settings, val tasks: List<TaskItem>) {
+data class Snapshot(
+    val today: LocalDate,
+    val settings: Settings,
+    val tasks: List<TaskItem>,
+    /** Time of day when the snapshot was taken. */
+    val nowMinutes: Int = 0,
+) {
     fun of(kind: TaskKind) = tasks.filter { it.kind == kind }
 
     /** Daily tasks that count towards today, essential ones first. */
     val daily: List<TaskItem>
         get() = (of(TaskKind.ESSENTIAL) + of(TaskKind.FLEXIBLE))
             .filter { it.dueToday || it.doneToday }
+
+    /** The start of the time window of unfinished daily tasks, as reminders of today. */
+    val starts: List<Scheduling.Reminder>
+        get() = daily.filter { it.dueToday && !it.doneToday && it.windowStart != null }.map {
+            Scheduling.Reminder(it.id, today.toEpochDay(), 0, it.windowStart, it.updatedAt)
+        }
+
+    /** Times of day at which some daily task becomes or stops being available. */
+    val windowBoundaries: Set<Int>
+        get() = tasks.filter { it.kind.isDaily }
+            .flatMap { listOfNotNull(it.windowStart, it.windowEnd) }.toSet()
 
     val reminders: List<Scheduling.Reminder>
         get() = tasks.mapNotNull {
@@ -143,11 +173,13 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
             day,
         ) { it.getLong(0) to Triple(it.getInt(1), it.getInt(2), it.getInt(3)) }.toMap()
 
+        // Until the app is opened after an update the columns do not exist yet.
+        val windowColumns = if (db.version < 2) "NULL, NULL" else "window_start, window_end"
         val zone = ZoneId.systemDefault()
         val tasks = query(
             """
             SELECT id, kind, title, position, start_day, due_day, reminder_days_before,
-                   reminder_minutes, updated_at, completed_at, icon
+                   reminder_minutes, updated_at, completed_at, icon, $windowColumns
             FROM tasks
             WHERE deleted_at IS NULL AND archived_at IS NULL
             ORDER BY position, id""",
@@ -185,6 +217,8 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
                     doneSubtasks = if (kind.isDaily) doneOnDay else done,
                     totalSubtasks = total,
                     icon = row.getString(10),
+                    windowStart = row.longOrNull(11)?.toInt(),
+                    windowEnd = row.longOrNull(12)?.toInt(),
                 )
             }
         }.filterNotNull()
@@ -196,7 +230,8 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
         } else {
             tasks
         }
-        return Snapshot(today, settings, ordered)
+        val time = LocalTime.now()
+        return Snapshot(today, settings, ordered, time.hour * 60 + time.minute)
     }
 
     /** Returns null when there was nothing to record, so repeating it is harmless. */
@@ -347,7 +382,8 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
         if (isNull(column)) null else getLong(column)
 
     companion object {
-        private const val SCHEMA_VERSION = 1
+        private const val OLDEST_SCHEMA_VERSION = 1
+        private const val SCHEMA_VERSION = 2
         private const val TAG = "AmdaitStore"
 
         /**
@@ -365,7 +401,7 @@ class AmdaitStore private constructor(private val db: SQLiteDatabase) {
                     // The default handler deletes a corrupt file, which would destroy user data.
                     { Log.e(TAG, "Database reported as corrupt") },
                 ).use { db ->
-                    if (db.version != SCHEMA_VERSION) return null
+                    if (db.version !in OLDEST_SCHEMA_VERSION..SCHEMA_VERSION) return null
                     db.setForeignKeyConstraintsEnabled(true)
                     block(AmdaitStore(db))
                 }

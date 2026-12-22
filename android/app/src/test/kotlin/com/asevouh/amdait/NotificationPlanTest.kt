@@ -189,4 +189,30 @@ class NotificationPlanTest {
         assertEquals(WidgetSpec(list = false, narrow = true, tall = false), WidgetSpec.of(110, 40))
         assertEquals(WidgetSpec(list = true, narrow = false, tall = true), WidgetSpec.of(250, 110))
     }
+
+    @Test
+    fun aTimedTaskIsOpenOnlyInItsWindow() {
+        val timed = daily(7).copy(windowStart = 16 * 60, windowEnd = 18 * 60)
+        fun open(time: String, morning: String = "1") = NotificationPlan.openTasks(
+            Snapshot(today, Settings(mapOf("morning_enabled" to morning)), listOf(daily(1), timed)),
+            at("2026-06-10T$time"), zone,
+        ).map { it.id }
+        assertEquals(listOf(1L), open("15:59:00"))
+        assertEquals(listOf(1L, 7L), open("16:00:00"))
+        assertEquals(listOf(1L), open("18:00:00"))
+        // Its own start does not depend on the morning summary.
+        assertEquals(listOf(7L), open("16:00:00", morning = "0"))
+    }
+
+    @Test
+    fun theStartOfAWindowFiresOnce() {
+        val timed = daily(7).copy(windowStart = 16 * 60)
+        val starts = Snapshot(
+            today, Settings(emptyMap()), listOf(timed, daily(8).copy(doneToday = true, windowStart = 960)),
+        ).starts
+        fun fired(from: String, to: String) =
+            Scheduling.firedReminders(starts, at("2026-06-10T$from"), at("2026-06-10T$to"), 540, zone)
+        assertEquals(listOf(7L), fired("15:00:00", "16:00:00"))
+        assertEquals(emptyList<Long>(), fired("16:00:00", "16:05:00"))
+    }
 }

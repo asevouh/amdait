@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/day.dart';
+import '../../domain/day_window.dart';
 import '../../domain/task.dart';
 import '../../domain/task_draft.dart';
 import '../../domain/weekdays.dart';
@@ -59,6 +60,7 @@ class _TaskEditorState extends State<_TaskEditor> {
   late int? _reminderDays;
   late int? _reminderMinutes;
   late bool _showStreak;
+  late DayWindow _window;
 
   late bool _showSubtasks;
   late bool _showMore;
@@ -89,6 +91,7 @@ class _TaskEditorState extends State<_TaskEditor> {
     _reminderDays = draft.reminderDaysBefore;
     _reminderMinutes = draft.reminderMinutes;
     _showStreak = draft.showStreak;
+    _window = draft.window;
     _showSubtasks = draft.subtasks.isNotEmpty;
     _showMore = !_isNew || draft.notes.isNotEmpty;
     _savedState = _describeState();
@@ -117,6 +120,7 @@ class _TaskEditorState extends State<_TaskEditor> {
     reminderDaysBefore: _reminderDays,
     reminderMinutes: _reminderMinutes,
     showStreak: _showStreak,
+    window: _window,
     subtasks: _subtasks.drafts,
   );
 
@@ -135,6 +139,7 @@ class _TaskEditorState extends State<_TaskEditor> {
       draft.reminderDaysBefore,
       draft.reminderMinutes,
       draft.showStreak,
+      draft.window,
       for (final subtask in draft.subtasks) '${subtask.id}:${subtask.title}',
     ].join('\n');
   }
@@ -215,6 +220,24 @@ class _TaskEditorState extends State<_TaskEditor> {
     return picked == null ? null : Day.fromDateTime(picked);
   }
 
+  Future<int?> _pickTime(int minutes) async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+    );
+    return time == null ? null : time.hour * 60 + time.minute;
+  }
+
+  Future<void> _pickWindow({required bool start}) async {
+    final minutes = await _pickTime(start ? _window.start : _window.end);
+    if (minutes == null || !mounted) return;
+    setState(
+      () => _window = start
+          ? DayWindow(start: minutes, end: _window.end)
+          : DayWindow(start: _window.start, end: minutes),
+    );
+  }
+
   Future<void> _pickDueDay() async {
     final day = await _pickDay(_dueDay, earliest: _startDay);
     if (day != null && mounted) setState(() => _dueDay = day);
@@ -229,6 +252,7 @@ class _TaskEditorState extends State<_TaskEditor> {
       DraftError.noWeekdays => l10n.editorErrorWeekdays,
       DraftError.dueBeforeStart => l10n.editorErrorDue,
       DraftError.endBeforeStart => l10n.editorErrorEnd,
+      DraftError.emptyWindow => l10n.windowErrorOrder,
     };
   }
 
@@ -292,6 +316,7 @@ class _TaskEditorState extends State<_TaskEditor> {
                         ).settings.firstWeekday,
                         onChanged: (value) => setState(() => _weekdays = value),
                       ),
+                    if (_kind.isDaily) _buildWindow(),
                     if (_kind == TaskKind.oneTime) _buildDueChips(),
                     if (_showSubtasks) ...[
                       _label(
@@ -428,6 +453,42 @@ class _TaskEditorState extends State<_TaskEditor> {
         ),
     ],
   );
+
+  /// Every daily task has a time of day; a new one starts with the whole day.
+  Widget _buildWindow() {
+    final l10n = context.l10n;
+    Widget chip(String label, {required bool start}) => ChoiceChip(
+      avatar: Icon(Icons.schedule_rounded, size: 18, color: _scheme.primary),
+      label: Text(label),
+      selected: start ? _window.hasStart : _window.hasEnd,
+      onSelected: (_) => _pickWindow(start: start),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label(l10n.windowLabel),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            chip(
+              l10n.windowFrom(Dates.time(context, _window.start)),
+              start: true,
+            ),
+            chip(
+              l10n.windowUntil(Dates.time(context, _window.end)),
+              start: false,
+            ),
+            if (!_window.isWholeDay)
+              TextButton(
+                onPressed: () => setState(() => _window = const DayWindow()),
+                child: Text(l10n.windowWholeDay),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _buildDueChips() {
     final l10n = context.l10n;
@@ -593,13 +654,11 @@ class _TaskEditorState extends State<_TaskEditor> {
           label: l10n.editorReminderTime,
           value: Dates.time(context, _reminderMinutes ?? settings.dueMinutes),
           onTap: () async {
-            final minutes = _reminderMinutes ?? settings.dueMinutes;
-            final time = await showTimePicker(
-              context: context,
-              initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+            final minutes = await _pickTime(
+              _reminderMinutes ?? settings.dueMinutes,
             );
-            if (time != null && mounted) {
-              setState(() => _reminderMinutes = time.hour * 60 + time.minute);
+            if (minutes != null && mounted) {
+              setState(() => _reminderMinutes = minutes);
             }
           },
         ),

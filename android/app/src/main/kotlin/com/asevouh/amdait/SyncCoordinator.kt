@@ -71,7 +71,13 @@ object SyncCoordinator {
         if (snapshot == null) return
         val wake = alarmIntent(context, AlarmReceiver.ACTION_WAKE)
         val settings = snapshot.settings
-        val next = if (!settings.notificationsEnabled) {
+        // Time windows also change what a widget shows.
+        val boundary = if (settings.notificationsEnabled || TasksWidgetProvider.isPlaced(context)) {
+            Scheduling.nextOccurrence(now, zone, snapshot.windowBoundaries)
+        } else {
+            null
+        }
+        val reminder = if (!settings.notificationsEnabled) {
             null
         } else {
             Scheduling.nextAlarm(
@@ -84,6 +90,7 @@ object SyncCoordinator {
                 NativeState(context).snoozes.values.map { it.until },
             )
         }
+        val next = listOfNotNull(reminder, boundary).minOrNull()
         if (next == null) {
             alarms.cancel(wake)
         } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../domain/day_window.dart';
 import '../domain/task.dart';
 import '../domain/weekdays.dart';
 import 'app_database.dart';
@@ -57,6 +58,9 @@ class BackupService {
       'reminder_days_before': 'int?',
       'reminder_minutes': 'int?',
       'show_streak': 'int',
+      // Missing in backups of schema version 1, which reads as null.
+      'window_start': 'int?',
+      'window_end': 'int?',
       'created_at': 'int',
       'updated_at': 'int',
       'completed_at': 'int?',
@@ -216,6 +220,15 @@ class BackupService {
       }
       if (startDay != null && dueDay != null && dueDay < startDay) {
         _corrupted('tasks.due_day');
+      }
+      final window = DayWindow(
+        start: row['window_start'] as int?,
+        end: row['window_end'] as int?,
+      );
+      if (!window.isValid ||
+          window.start < 0 ||
+          window.end > DayWindow.lastMinute) {
+        _corrupted('tasks.window');
       }
     }
     for (final row in tables['schedule_revisions']!) {
