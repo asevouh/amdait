@@ -8,6 +8,7 @@ void main() {
       morningEnabled: false,
       morningMinutes: 0,
       dueMinutes: AppSettings.lastMinuteOfDay,
+      snoozeMinutes: 30,
       showQuotes: false,
       showStreaks: false,
       completedDisplay: CompletedDisplay.hidden,

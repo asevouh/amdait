@@ -13,6 +13,7 @@ class AppSettings {
     this.morningEnabled = true,
     this.morningMinutes = 7 * 60,
     this.dueMinutes = 9 * 60,
+    this.snoozeMinutes = 60,
     this.showQuotes = true,
     this.showStreaks = true,
     this.completedDisplay = CompletedDisplay.bottom,
@@ -51,6 +52,7 @@ class AppSettings {
         0,
         lastMinuteOfDay,
       ),
+      snoozeMinutes: number(keySnoozeMinutes, defaults.snoozeMinutes, 5, 720),
       showQuotes: flag(keyShowQuotes, defaults.showQuotes),
       showStreaks: flag(keyShowStreaks, defaults.showStreaks),
       completedDisplay:
@@ -74,6 +76,7 @@ class AppSettings {
   static const String keyMorningEnabled = 'morning_enabled';
   static const String keyMorningMinutes = 'morning_minutes';
   static const String keyDueMinutes = 'due_minutes';
+  static const String keySnoozeMinutes = 'snooze_minutes';
   static const String keyShowQuotes = 'show_quotes';
   static const String keyShowStreaks = 'show_streaks';
   static const String keyCompletedDisplay = 'completed_display';
@@ -90,6 +93,9 @@ class AppSettings {
 
   /// Default minutes after midnight of due-date reminders.
   final int dueMinutes;
+
+  /// How long the snooze button of a notification postpones it.
+  final int snoozeMinutes;
   final bool showQuotes;
   final bool showStreaks;
   final CompletedDisplay completedDisplay;
@@ -109,6 +115,7 @@ class AppSettings {
       keyMorningEnabled: flag(morningEnabled),
       keyMorningMinutes: '$morningMinutes',
       keyDueMinutes: '$dueMinutes',
+      keySnoozeMinutes: '$snoozeMinutes',
       keyShowQuotes: flag(showQuotes),
       keyShowStreaks: flag(showStreaks),
       keyCompletedDisplay: completedDisplay.name,
@@ -124,6 +131,7 @@ class AppSettings {
     bool? morningEnabled,
     int? morningMinutes,
     int? dueMinutes,
+    int? snoozeMinutes,
     bool? showQuotes,
     bool? showStreaks,
     CompletedDisplay? completedDisplay,
@@ -136,6 +144,7 @@ class AppSettings {
     morningEnabled: morningEnabled ?? this.morningEnabled,
     morningMinutes: morningMinutes ?? this.morningMinutes,
     dueMinutes: dueMinutes ?? this.dueMinutes,
+    snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
     showQuotes: showQuotes ?? this.showQuotes,
     showStreaks: showStreaks ?? this.showStreaks,
     completedDisplay: completedDisplay ?? this.completedDisplay,
