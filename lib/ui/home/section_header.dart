@@ -16,6 +16,7 @@ class SectionHeader extends StatelessWidget {
     this.onAdd,
     this.trailing,
     this.kind,
+    this.nested = false,
   });
 
   final String title;
@@ -28,6 +29,9 @@ class SectionHeader extends StatelessWidget {
   /// Kind whose icon and colour identify the section. Null for the quieter
   /// groups that only list tasks of other days.
   final TaskKind? kind;
+
+  /// Whether the section is part of a panel that has a title of its own.
+  final bool nested;
 
   @override
   Widget build(BuildContext context) {
@@ -53,17 +57,19 @@ class SectionHeader extends StatelessWidget {
                   child: Row(
                     children: [
                       if (kind != null) ...[
-                        TaskIconTile(kind: kind!, size: 30),
+                        TaskIconTile(kind: kind!, size: nested ? 24 : 30),
                         const SizedBox(width: 10),
                       ],
                       Flexible(
                         child: ExcludeSemantics(
                           child: Text(
                             title,
-                            style: kind != null
+                            style: kind != null && !nested
                                 ? text.titleMedium
                                 : text.titleSmall?.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: kind == null
+                                        ? AppColors.textSecondary
+                                        : AppColors.ofKind(kind!),
                                   ),
                           ),
                         ),
@@ -71,7 +77,7 @@ class SectionHeader extends StatelessWidget {
                       if (count != null)
                         Padding(
                           padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: _Count(count!),
+                          child: CountBadge(count!),
                         ),
                       const SizedBox(width: 2),
                       AnimatedRotation(
@@ -108,8 +114,9 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-class _Count extends StatelessWidget {
-  const _Count(this.text);
+/// A short number next to a title.
+class CountBadge extends StatelessWidget {
+  const CountBadge(this.text, {super.key});
 
   final String text;
 

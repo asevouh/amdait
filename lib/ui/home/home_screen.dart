@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/quote_book.dart';
+import '../../domain/day_board.dart';
 import '../../domain/settings.dart';
 import '../../domain/task.dart';
 import '../../state/app_controller.dart';
@@ -197,9 +198,39 @@ class _HomeScreenState extends State<HomeScreen> {
                     !settings.reminderInviteDismissed &&
                     controller.board.dailyTotal > 0)
                   const SliverToBoxAdapter(child: _ReminderInvite()),
-                SliverToBoxAdapter(child: _GroupTitle(l10n.sectionDaily)),
-                for (final section in HomeSection.values)
-                  ..._buildSection(section, controller, arranging),
+                const SliverPadding(padding: EdgeInsets.only(top: 14)),
+                _buildPanel(
+                  hue: AppColors.accent,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: _DailyTitle(board: controller.board),
+                    ),
+                    for (final section in [
+                      HomeSection.essential,
+                      HomeSection.flexible,
+                      HomeSection.unscheduled,
+                    ])
+                      ?_buildSection(
+                        section,
+                        controller,
+                        arranging,
+                        nested: true,
+                      ),
+                  ],
+                ),
+                _buildPanel(
+                  hue: AppColors.oneTime,
+                  slivers: [
+                    ?_buildSection(HomeSection.oneTime, controller, arranging),
+                    ?_buildSection(HomeSection.upcoming, controller, arranging),
+                  ],
+                ),
+                _buildPanel(
+                  hue: AppColors.goal,
+                  slivers: [
+                    ?_buildSection(HomeSection.goals, controller, arranging),
+                  ],
+                ),
                 // Keeps the last row clear of the add button.
                 SliverPadding(
                   padding: EdgeInsets.only(
@@ -214,15 +245,30 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<Widget> _buildSection(
+  /// One coloured area of the screen; sections in it belong together.
+  Widget _buildPanel({required Color hue, required List<Widget> slivers}) =>
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        sliver: DecoratedSliver(
+          decoration: BoxDecoration(
+            color: AppColors.tint(hue, AppColors.background, .15),
+            borderRadius: BorderRadius.circular(AppSpacing.panelRadius),
+          ),
+          sliver: SliverMainAxisGroup(slivers: slivers),
+        ),
+      );
+
+  /// Null when the section has nothing to show.
+  Widget? _buildSection(
     HomeSection section,
     AppController controller,
-    bool arranging,
-  ) {
+    bool arranging, {
+    bool nested = false,
+  }) {
     final l10n = context.l10n;
     final tasks = _tasksOf(section, controller);
     final kind = section.kind;
-    if (kind == null && (tasks.isEmpty || arranging)) return const [];
+    if (kind == null && (tasks.isEmpty || arranging)) return null;
 
     final collapsed = section.isCollapsed(controller.settings);
     final doneCount = tasks.where(controller.isDone).length;
@@ -234,13 +280,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ? '${tasks.length - doneCount}'
         : '${tasks.length}';
 
-    final hue = kind == null ? AppColors.textTertiary : AppColors.ofKind(kind);
     final body = SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
           child: SectionHeader(
             title: section.title(l10n),
             kind: kind,
+            nested: nested,
             count: count,
             collapsed: collapsed,
             onToggle: () => controller.updateSettings(section.toggle),
@@ -302,24 +348,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
 
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        sliver: DecoratedSliver(
-          decoration: BoxDecoration(
-            color: AppColors.tint(
-              hue,
-              AppColors.background,
-              kind == null ? .14 : .15,
-            ),
-            borderRadius: BorderRadius.circular(AppSpacing.panelRadius),
-          ),
-          sliver: kind == null
-              ? body
-              : Theme(data: AppTheme.ofKind(kind), child: body),
-        ),
-      ),
-    ];
+    return kind == null
+        ? body
+        : Theme(data: AppTheme.ofKind(kind), child: body);
   }
 
   Widget _buildTile(HomeSection section, Task task, Widget? dragHandle) =>
@@ -338,20 +369,31 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 }
 
-class _GroupTitle extends StatelessWidget {
-  const _GroupTitle(this.title);
+/// Heads the panel shared by both kinds of daily tasks.
+class _DailyTitle extends StatelessWidget {
+  const _DailyTitle({required this.board});
 
-  final String title;
+  final DayBoard board;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.page,
-      14,
-      AppSpacing.page,
-      10,
+    padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 4),
+    child: Row(
+      spacing: 8,
+      children: [
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              context.l10n.sectionDaily,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+        ),
+        if (board.dailyTotal > 0)
+          CountBadge('${board.dailyDone}/${board.dailyTotal}'),
+      ],
     ),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
   );
 }
 
